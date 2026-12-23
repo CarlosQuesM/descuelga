@@ -30,5 +30,6 @@ return [
         'telefono' => 'el teléfono',
         'tipo' => 'el tipo de cliente',
         'titulo' => 'el asunto',
+        'texto' => 'la nota',
     ],
 ];

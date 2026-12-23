@@ -53,6 +53,7 @@ class ExpedienteController extends Controller
         return view('expedientes.show', [
             'expediente' => $expediente->load('cliente', 'responsable'),
             'documentos' => $expediente->documentos()->latest('id')->get(),
+            'anotaciones' => $expediente->anotaciones()->with('autor')->get(),
         ]);
     }
 

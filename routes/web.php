@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccesoController;
+use App\Http\Controllers\AnotacionController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\DocumentoController;
 use App\Http\Controllers\EstadoController;
@@ -41,6 +42,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/expedientes/{expediente}', [ExpedienteController::class, 'show'])->name('expedientes.show');
     Route::get('/expedientes/{expediente}/editar', [ExpedienteController::class, 'edit'])->name('expedientes.edit');
     Route::put('/expedientes/{expediente}', [ExpedienteController::class, 'update'])->name('expedientes.update');
+    Route::post('/expedientes/{expediente}/anotaciones', [AnotacionController::class, 'store'])->name('expedientes.anotaciones');
     Route::post('/expedientes/{expediente}/archivos', [DocumentoController::class, 'guardarEnExpediente'])->name('expedientes.archivos');
 
     Route::get('/archivos', [DocumentoController::class, 'index'])->name('documentos.index');
