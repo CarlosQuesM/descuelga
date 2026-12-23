@@ -1,16 +1,16 @@
-<x-pagina titulo="Inicio">
-    <header class="border-b border-slate-300 bg-white">
-        <div class="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-3">
-            <span class="font-semibold text-petroleo">{{ config('app.name') }}</span>
-            <form method="POST" action="{{ route('salir') }}">
-                @csrf
-                <button type="submit" class="cursor-pointer rounded-md px-3 py-2 text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-petroleo">Salir</button>
-            </form>
-        </div>
-    </header>
+<x-app titulo="Inicio">
+    <h1 class="text-4xl font-bold text-hondo sm:text-5xl">¿Quién llama?</h1>
+    <div class="mt-5 text-lg">
+        <x-buscador :accion="route('clientes.index')" texto="Buscar un cliente" ejemplo="Nombre, teléfono o NIF" />
+    </div>
 
-    <main class="mx-auto max-w-4xl px-4 py-10">
-        <h1 class="text-2xl font-semibold">Hola, {{ auth()->user()->name }}</h1>
-        <p class="mt-2 text-slate-600">La base ya funciona. Aquí irá el buscador «¿Quién llama?».</p>
-    </main>
-</x-pagina>
+    <div class="mt-12 mb-4 flex flex-wrap items-end justify-between gap-3">
+        <h2 class="text-2xl font-bold">Últimos expedientes</h2>
+        <a href="{{ route('clientes.create') }}" class="boton-claro">Nuevo cliente</a>
+    </div>
+    @if ($expedientes->isEmpty())
+        <p class="text-suave">Todavía no hay expedientes. Crea un cliente y ábrele el primero desde su ficha.</p>
+    @else
+        <x-expedientes :expedientes="$expedientes" />
+    @endif
+</x-app>

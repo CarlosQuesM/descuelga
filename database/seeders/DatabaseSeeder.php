@@ -10,7 +10,7 @@ use RuntimeException;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Crea el usuario de prueba, o lo actualiza si ya existe. Se puede repetir sin duplicar nada.
+     * Crea el usuario de prueba, o lo actualiza si ya existe, y los datos ficticios. Se puede repetir sin duplicar nada.
      */
     public function run(): void
     {
@@ -22,5 +22,7 @@ class DatabaseSeeder extends Seeder
             ['email' => Str::lower(config('demo.email'))],
             ['name' => config('demo.nombre'), 'password' => config('demo.password')],
         );
+
+        $this->call(ClientesDePruebaSeeder::class);
     }
 }

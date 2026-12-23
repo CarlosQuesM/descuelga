@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\EstadoExpediente;
+use App\Http\Requests\ExpedienteRequest;
+use App\Models\Cliente;
+use App\Models\Expediente;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class ExpedienteController extends Controller
+{
+    public function index(Request $request): View
+    {
+        $q = $this->textoBuscado($request);
+        $estado = is_string($request->query('estado')) ? EstadoExpediente::tryFrom($request->query('estado')) : null;
+
+        return view('expedientes.index', [
+            'q' => $q,
+            'estado' => $estado,
+            'expedientes' => Expediente::buscar($q)
+                ->when($estado, fn ($consulta) => $consulta->where('estado', $estado))
+                ->with('cliente')
+                ->latest('id')
+                ->simplePaginate(20)
+                ->withQueryString(),
+        ]);
+    }
+
+    public function create(Cliente $cliente): View
+    {
+        return view('expedientes.formulario', [
+            'cliente' => $cliente,
+            'expediente' => new Expediente(['estado' => EstadoExpediente::Preparacion]),
+        ]);
+    }
+
+    public function store(ExpedienteRequest $request, Cliente $cliente): RedirectResponse
+    {
+        $expediente = new Expediente($request->validated());
+        $expediente->cliente()->associate($cliente);
+        $expediente->responsable()->associate($request->user());
+        $expediente->abrir();
+
+        return redirect()->route('expedientes.show', $expediente)
+            ->with('aviso', "Expediente {$expediente->numero} abierto.");
+    }
+
+    public function show(Expediente $expediente): View
+    {
+        return view('expedientes.show', [
+            'expediente' => $expediente->load('cliente', 'responsable'),
+            'documentos' => $expediente->documentos()->latest('id')->get(),
+        ]);
+    }
+
+    public function edit(Expediente $expediente): View
+    {
+        return view('expedientes.formulario', [
+            'cliente' => $expediente->cliente,
+            'expediente' => $expediente,
+        ]);
+    }
+
+    public function update(ExpedienteRequest $request, Expediente $expediente): RedirectResponse
+    {
+        $expediente->update($request->validated());
+
+        return redirect()->route('expedientes.show', $expediente)->with('aviso', 'Cambios guardados.');
+    }
+}

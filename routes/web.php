@@ -1,7 +1,11 @@
 <?php
 
 use App\Http\Controllers\AccesoController;
+use App\Http\Controllers\ClienteController;
+use App\Http\Controllers\DocumentoController;
 use App\Http\Controllers\EstadoController;
+use App\Http\Controllers\ExpedienteController;
+use App\Http\Controllers\InicioController;
 use Illuminate\Support\Facades\Route;
 
 // Fuera del grupo "web": no abre sesión ni crea cookies.
@@ -13,7 +17,33 @@ Route::middleware('guest')->group(function () {
     Route::post('/entrar', [AccesoController::class, 'entrar'])->name('entrar');
 });
 
+// Un número de ficha solo lleva cifras: cualquier otra cosa es un 404 y no llega a la base de datos.
+Route::pattern('cliente', '[0-9]{1,9}');
+Route::pattern('expediente', '[0-9]{1,9}');
+Route::pattern('documento', '[0-9]{1,9}');
+
 Route::middleware('auth')->group(function () {
-    Route::view('/', 'inicio')->name('inicio');
+    Route::get('/', InicioController::class)->name('inicio');
     Route::post('/salir', [AccesoController::class, 'salir'])->name('salir');
+
+    Route::get('/clientes', [ClienteController::class, 'index'])->name('clientes.index');
+    Route::get('/clientes/nuevo', [ClienteController::class, 'create'])->name('clientes.create');
+    Route::post('/clientes', [ClienteController::class, 'store'])->name('clientes.store');
+    Route::get('/clientes/{cliente}', [ClienteController::class, 'show'])->name('clientes.show');
+    Route::get('/clientes/{cliente}/editar', [ClienteController::class, 'edit'])->name('clientes.edit');
+    Route::put('/clientes/{cliente}', [ClienteController::class, 'update'])->name('clientes.update');
+    Route::post('/clientes/{cliente}/archivos', [DocumentoController::class, 'guardarEnCliente'])->name('clientes.archivos');
+
+    // Un expediente siempre se abre desde la ficha de su cliente.
+    Route::get('/clientes/{cliente}/expedientes/nuevo', [ExpedienteController::class, 'create'])->name('expedientes.create');
+    Route::post('/clientes/{cliente}/expedientes', [ExpedienteController::class, 'store'])->name('expedientes.store');
+    Route::get('/expedientes', [ExpedienteController::class, 'index'])->name('expedientes.index');
+    Route::get('/expedientes/{expediente}', [ExpedienteController::class, 'show'])->name('expedientes.show');
+    Route::get('/expedientes/{expediente}/editar', [ExpedienteController::class, 'edit'])->name('expedientes.edit');
+    Route::put('/expedientes/{expediente}', [ExpedienteController::class, 'update'])->name('expedientes.update');
+    Route::post('/expedientes/{expediente}/archivos', [DocumentoController::class, 'guardarEnExpediente'])->name('expedientes.archivos');
+
+    Route::get('/archivos', [DocumentoController::class, 'index'])->name('documentos.index');
+    Route::get('/archivos/{documento}', [DocumentoController::class, 'show'])->name('documentos.show');
+    Route::delete('/archivos/{documento}', [DocumentoController::class, 'destroy'])->name('documentos.destroy');
 });

@@ -1,0 +1,131 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Cliente;
+use App\Models\Expediente;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+class ClientesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
+    }
+
+    public function test_se_crea_un_cliente_y_se_ve_su_ficha(): void
+    {
+        $this->followingRedirects()->post('/clientes', [
+            'tipo' => 'persona', 'nombre' => 'Marta Rueda', 'nif' => '00000014-z', 'telefono' => '600 000 014',
+        ])->assertOk()->assertSee('Cliente guardado.')->assertSee('Marta Rueda')->assertSee('00000014Z');
+    }
+
+    public function test_se_edita_un_cliente_y_la_busqueda_usa_el_nombre_nuevo(): void
+    {
+        $cliente = Cliente::factory()->create(['nombre' => 'Marta Rueda', 'nif' => '00000014Z', 'correo' => null]);
+
+        $this->get("/clientes/{$cliente->id}/editar")->assertOk()->assertSee('Marta Rueda');
+        $this->put("/clientes/{$cliente->id}", ['tipo' => 'persona', 'nombre' => 'Marta Soler', 'nif' => '00000014Z'])
+            ->assertRedirect("/clientes/{$cliente->id}");
+
+        $this->get('/clientes?q=soler')->assertSee('Marta Soler');
+        $this->get('/clientes?q=rueda')->assertDontSee('Marta Soler');
+    }
+
+    public function test_faltan_datos_o_se_repite_el_nif(): void
+    {
+        Cliente::factory()->create(['nif' => '00000014Z']);
+
+        $this->post('/clientes', ['tipo' => 'otra-cosa', 'nif' => '00000014 z', 'correo' => 'no-es-un-correo'])
+            ->assertSessionHasErrors([
+                'tipo' => 'Elige una opción para el tipo de cliente.',
+                'nombre' => 'Falta el nombre.',
+                'nif' => 'Ya hay un cliente con ese NIF.',
+                'correo' => 'Revisa el correo electrónico: no parece una dirección válida.',
+            ]);
+
+        $this->assertSame(1, Cliente::count());
+    }
+
+    public function test_varios_clientes_pueden_no_tener_nif(): void
+    {
+        $this->post('/clientes', ['tipo' => 'persona', 'nombre' => 'Uno', 'nif' => '']);
+        $this->post('/clientes', ['tipo' => 'persona', 'nombre' => 'Dos', 'nif' => ' - ']);
+
+        $this->assertSame(2, Cliente::whereNull('nif')->count());
+    }
+
+    #[DataProvider('busquedasDeMartin')]
+    public function test_se_encuentra_sin_importar_tildes_mayusculas_ni_espacios(string $texto): void
+    {
+        Cliente::factory()->create(['nombre' => 'Martín Peñalver Olmedo', 'telefono' => '600 000 027', 'nif' => '00000027S', 'correo' => 'martin@ejemplo.test']);
+        Cliente::factory()->create(['nombre' => 'Marta Rueda', 'telefono' => '600 000 014', 'correo' => 'marta@ejemplo.test']);
+
+        $this->get('/clientes?'.http_build_query(['q' => $texto]))
+            ->assertOk()->assertSee('Martín Peñalver Olmedo')->assertDontSee('Marta Rueda');
+    }
+
+    public static function busquedasDeMartin(): array
+    {
+        return [
+            'sin tilde' => ['martin'],
+            'mayusculas y tilde' => ['MARTÍN'],
+            'con enie' => ['peñalver'],
+            'sin enie' => ['penalver'],
+            'palabras en otro orden' => ['olmedo martin'],
+            'telefono junto' => ['600000027'],
+            'telefono separado' => ['600 000 027'],
+            'nif con guion' => ['00000027-s'],
+            'correo' => ['martin@ejemplo.test'],
+        ];
+    }
+
+    public function test_los_comodines_y_las_busquedas_raras_no_rompen_nada(): void
+    {
+        Cliente::factory()->create(['nombre' => 'Marta Rueda']);
+
+        $this->get('/clientes?q=%25')->assertOk();
+        $this->get('/clientes?q[]=marta')->assertOk()->assertSee('Marta Rueda');
+        $this->get('/clientes?q=nadie')->assertOk()->assertSee('No hay ningún cliente que coincida con «nadie»', false);
+    }
+
+    public function test_una_busqueda_con_codigo_sql_se_trata_como_texto(): void
+    {
+        Cliente::factory()->create(['nombre' => 'Marta Rueda']);
+
+        foreach (["' or 1=1--", "rueda' or '1'='1", "'; drop table clientes; --"] as $q) {
+            $this->get('/clientes?'.http_build_query(['q' => $q]))->assertOk()->assertDontSee('Marta Rueda');
+        }
+
+        $this->assertSame(1, Cliente::count());
+    }
+
+    public function test_el_texto_del_cliente_no_se_interpreta_como_html(): void
+    {
+        $cliente = Cliente::factory()->create(['nombre' => '<script>alert(1)</script>']);
+
+        $this->get("/clientes/{$cliente->id}")->assertOk()->assertDontSee('<script>alert(1)</script>', false);
+    }
+
+    public function test_la_ficha_ensena_solo_sus_expedientes(): void
+    {
+        $cliente = Cliente::factory()->create();
+        Expediente::factory()->for($cliente)->create(['titulo' => 'Despido']);
+        Expediente::factory()->create(['titulo' => 'Asunto ajeno']);
+
+        $this->get("/clientes/{$cliente->id}")->assertSee('Despido')->assertDontSee('Asunto ajeno');
+    }
+
+    public function test_una_ficha_que_no_existe_da_404(): void
+    {
+        $this->get('/clientes/999')->assertNotFound();
+        $this->get('/clientes/99999999999999999999')->assertNotFound();
+        $this->get('/clientes/abc')->assertNotFound();
+    }
+}

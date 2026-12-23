@@ -9,3 +9,7 @@
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
+
+# Los PDF son binarios: Git no debe tocar sus saltos de línea.
+*.pdf binary
+*.woff2 binary

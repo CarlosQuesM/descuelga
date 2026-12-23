@@ -1,0 +1,85 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\EstadoExpediente;
+use App\Enums\Jurisdiccion;
+use App\Models\Concerns\Buscable;
+use App\Support\Texto;
+use Database\Factories\ExpedienteFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
+
+#[Fillable(['titulo', 'jurisdiccion', 'estado', 'punto', 'organo', 'autos', 'contrario', 'notas_internas'])]
+class Expediente extends Model
+{
+    /** @use HasFactory<ExpedienteFactory> */
+    use Buscable, HasFactory;
+
+    protected $table = 'expedientes';
+
+    protected function casts(): array
+    {
+        return [
+            'jurisdiccion' => Jurisdiccion::class,
+            'estado' => EstadoExpediente::class,
+        ];
+    }
+
+    /** @return BelongsTo<Cliente, $this> */
+    public function cliente(): BelongsTo
+    {
+        return $this->belongsTo(Cliente::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function responsable(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return HasMany<Documento, $this> */
+    public function documentos(): HasMany
+    {
+        return $this->hasMany(Documento::class);
+    }
+
+    /**
+     * Guarda un expediente nuevo con el siguiente número del año: 2026/0001, 2026/0002...
+     *
+     * Si dos personas abren uno a la vez, la base de datos rechaza el número repetido
+     * y se prueba con el siguiente tras una espera mínima.
+     */
+    public function abrir(?int $anio = null): void
+    {
+        retry(10, fn () => DB::transaction(function () use ($anio) {
+            $this->numero = self::siguienteNumero($anio ?? now()->year);
+            $this->save();
+        }), fn () => random_int(10, 60), fn ($error) => $error instanceof UniqueConstraintViolationException);
+    }
+
+    private static function siguienteNumero(int $anio): string
+    {
+        $ultimo = self::where('numero', 'like', "{$anio}/%")->max('numero');
+        $orden = $ultimo === null ? 1 : (int) substr($ultimo, 5) + 1;
+
+        return sprintf('%d/%04d', $anio, $orden);
+    }
+
+    protected function textoBuscable(): string
+    {
+        return Texto::normalizar(implode(' ', [
+            $this->numero, $this->titulo, $this->contrario, $this->autos, $this->organo, $this->jurisdiccion->etiqueta(),
+        ]));
+    }
+
+    protected function relacionesBuscables(): array
+    {
+        return ['cliente'];
+    }
+}

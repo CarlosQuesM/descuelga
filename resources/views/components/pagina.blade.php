@@ -8,7 +8,7 @@
     <title>{{ $titulo }} · {{ config('app.name') }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-fondo text-slate-900 antialiased">
+<body class="min-h-screen bg-fondo text-[17px] leading-normal text-tinta antialiased">
     {{ $slot }}
 </body>
 </html>
