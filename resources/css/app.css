@@ -1,0 +1,12 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@theme {
+    --font-sans: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+
+    /* Colores del proyecto: fondo gris claro y azul petróleo. */
+    --color-fondo: #f3f5f6;
+    --color-petroleo: #12495a;
+    --color-petroleo-oscuro: #0c3441;
+}

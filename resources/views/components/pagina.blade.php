@@ -1,0 +1,14 @@
+@props(['titulo'])
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>{{ $titulo }} · {{ config('app.name') }}</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+<body class="min-h-screen bg-fondo text-slate-900 antialiased">
+    {{ $slot }}
+</body>
+</html>

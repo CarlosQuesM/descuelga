@@ -1,0 +1,23 @@
+{
+	admin off
+}
+
+# Vercel y Render indican el puerto en PORT. El HTTPS lo ponen ellos.
+:{$PORT:80} {
+	# Solo se publica la carpeta public: el código y la configuración quedan fuera.
+	root * /app/public
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy same-origin
+		-Server
+		-X-Powered-By
+	}
+
+	# Vite cambia el nombre del archivo cuando cambia su contenido, así que se puede guardar un año.
+	header /build/assets/* Cache-Control "public, max-age=31536000, immutable"
+
+	php_server
+}
