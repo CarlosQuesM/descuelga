@@ -49,6 +49,11 @@ class Expediente extends Model
         return $this->hasMany(Documento::class);
     }
 
+    public function anotaciones(): HasMany
+    {
+        return $this->hasMany(Anotacion::class)->latest('fecha')->latest('id');
+    }
+
     /**
      * Guarda un expediente nuevo con el siguiente número del año: 2026/0001, 2026/0002...
      *
