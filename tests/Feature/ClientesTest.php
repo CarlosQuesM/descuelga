@@ -128,4 +128,31 @@ class ClientesTest extends TestCase
         $this->get('/clientes/99999999999999999999')->assertNotFound();
         $this->get('/clientes/abc')->assertNotFound();
     }
+
+    public function test_mientras_se_escribe_solo_llega_la_lista(): void
+    {
+        Cliente::factory()->create(['nombre' => 'Marta Rueda']);
+
+        $this->get('/')->assertSee('data-en-vivo', false);
+        $this->get('/clientes?q=mar', ['X-Requested-With' => 'XMLHttpRequest'])
+            ->assertOk()
+            ->assertSee('Marta Rueda')
+            ->assertDontSee('<html', false);
+    }
+
+    public function test_primero_salen_los_que_empiezan_por_lo_escrito(): void
+    {
+        Cliente::factory()->create(['nombre' => 'Adriana Soto']);
+        Cliente::factory()->create(['nombre' => 'Ana Zurita']);
+
+        $this->get('/clientes?q=ana')->assertSeeInOrder(['Ana Zurita', 'Adriana Soto']);
+    }
+
+    public function test_si_la_sesion_ha_caducado_la_busqueda_lo_dice(): void
+    {
+        auth()->logout();
+
+        // Igual que lo pide el navegador. Con el 401, la pantalla se recarga y lleva a entrar.
+        $this->get('/clientes?q=mar', ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => '*/*'])->assertUnauthorized();
+    }
 }

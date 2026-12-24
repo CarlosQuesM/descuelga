@@ -72,3 +72,60 @@ if (llamada) {
         formulario.elements.texto.focus({ preventScroll: true });
     }
 }
+
+// Buscador del inicio: enseña los clientes mientras se escribe.
+const buscador = document.querySelector('form[data-en-vivo]');
+
+if (buscador) {
+    const campo = buscador.elements.q;
+    const resultados = document.querySelector('[data-resultados]');
+    let espera;
+    let peticion;
+
+    const buscar = async () => {
+        clearTimeout(espera);
+        peticion?.abort(); // La respuesta de unas letras anteriores ya no sirve.
+
+        if (campo.value.trim().length < 2) {
+            resultados.replaceChildren();
+            return;
+        }
+
+        peticion = new AbortController();
+
+        const respuesta = await fetch(`${buscador.action}?${new URLSearchParams({ q: campo.value })}`, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+            signal: peticion.signal,
+        });
+
+        if (respuesta.status === 401) {
+            window.location.reload(); // La sesión ha caducado: a la pantalla de entrar.
+        } else if (respuesta.ok) {
+            resultados.innerHTML = await respuesta.text();
+        }
+    };
+
+    campo.addEventListener('input', () => {
+        clearTimeout(espera);
+        espera = setTimeout(() => buscar().catch(() => {}), 150);
+    });
+
+    // Intro descuelga al primero. El botón Buscar abre la lista entera, como siempre.
+    campo.addEventListener('keydown', async (evento) => {
+        if (evento.key !== 'Enter') return;
+
+        evento.preventDefault();
+
+        // Se busca otra vez por si se ha pulsado Intro antes de que saliera la lista.
+        await buscar().catch(() => {});
+
+        const primero = resultados.querySelector('li');
+        const destino = primero?.querySelector('[data-descolgar]') ?? primero?.querySelector('a');
+
+        if (destino) {
+            window.location.assign(destino.href);
+        } else {
+            buscador.submit();
+        }
+    });
+}

@@ -1,8 +1,9 @@
 <x-app titulo="Inicio">
     <h1 class="text-4xl font-bold text-hondo sm:text-5xl">¿Quién llama?</h1>
     <div class="mt-5 text-lg">
-        <x-buscador :accion="route('clientes.index')" texto="Buscar un cliente" ejemplo="Nombre, teléfono o NIF" />
+        <x-buscador :accion="route('clientes.index')" texto="Buscar un cliente" ejemplo="Nombre, teléfono o NIF" en-vivo />
     </div>
+    <p class="mt-3 text-suave">Escribe dos o tres letras. Con Intro descuelgas al primero de la lista.</p>
 
     <section class="mt-12">
         <h2 class="text-2xl font-bold">Vence pronto</h2>

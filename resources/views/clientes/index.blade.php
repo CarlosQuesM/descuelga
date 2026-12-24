@@ -6,6 +6,7 @@
 
     <x-buscador :accion="route('clientes.index')" :q="$q" texto="Buscar clientes" ejemplo="Nombre, teléfono, correo o NIF" />
 
+    @fragment('resultados')
     @if ($clientes->isEmpty())
         <p class="mt-8 text-lg">
             @if ($q !== '')
@@ -31,4 +32,5 @@
         </ul>
         <div class="mt-6">{{ $clientes->links() }}</div>
     @endif
+    @endfragment
 </x-app>
