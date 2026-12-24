@@ -54,6 +54,11 @@ class Expediente extends Model
         return $this->hasMany(Anotacion::class)->latest('fecha')->latest('id');
     }
 
+    public function pendientes(): HasMany
+    {
+        return $this->hasMany(Pendiente::class)->orderBy('fecha')->orderBy('hora')->orderBy('id');
+    }
+
     /**
      * Guarda un expediente nuevo con el siguiente número del año: 2026/0001, 2026/0002...
      *
