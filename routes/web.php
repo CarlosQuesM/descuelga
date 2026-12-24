@@ -7,6 +7,7 @@ use App\Http\Controllers\DocumentoController;
 use App\Http\Controllers\EstadoController;
 use App\Http\Controllers\ExpedienteController;
 use App\Http\Controllers\InicioController;
+use App\Http\Controllers\PendienteController;
 use Illuminate\Support\Facades\Route;
 
 // Fuera del grupo "web": no abre sesión ni crea cookies.
@@ -43,6 +44,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/expedientes/{expediente}/editar', [ExpedienteController::class, 'edit'])->name('expedientes.edit');
     Route::put('/expedientes/{expediente}', [ExpedienteController::class, 'update'])->name('expedientes.update');
     Route::post('/expedientes/{expediente}/anotaciones', [AnotacionController::class, 'store'])->name('expedientes.anotaciones');
+    Route::post('/expedientes/{expediente}/pendientes', [PendienteController::class, 'store'])->name('expedientes.pendientes');
     Route::post('/expedientes/{expediente}/archivos', [DocumentoController::class, 'guardarEnExpediente'])->name('expedientes.archivos');
 
     Route::get('/archivos', [DocumentoController::class, 'index'])->name('documentos.index');

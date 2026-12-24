@@ -3,6 +3,9 @@
 // Solo las reglas que usa la aplicación. Se amplía con cada formulario nuevo.
 return [
     'required' => 'Falta :attribute.',
+    'required_unless' => 'Falta :attribute.',
+    'required_with' => 'Falta :attribute.',
+    'date_format' => 'Revisa :attribute: no es válida.',
     'string' => 'Revisa :attribute: tiene que ser un texto.',
     'email' => 'Revisa :attribute: no parece una dirección válida.',
     'enum' => 'Elige una opción para :attribute.',
@@ -19,6 +22,8 @@ return [
         'direccion' => 'la dirección',
         'email' => 'el correo electrónico',
         'estado' => 'el estado',
+        'fecha' => 'la fecha',
+        'hora' => 'la hora',
         'jurisdiccion' => 'la jurisdicción',
         'nif' => 'el NIF',
         'nombre' => 'el nombre',
@@ -26,6 +31,7 @@ return [
         'notas_internas' => 'lo que es solo para ti',
         'organo' => 'el juzgado',
         'password' => 'la contraseña',
+        'pendiente' => 'lo que hay que hacer',
         'punto' => 'lo que puedes contarle',
         'telefono' => 'el teléfono',
         'tipo' => 'el tipo de cliente',

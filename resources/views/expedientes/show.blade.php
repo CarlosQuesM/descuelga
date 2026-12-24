@@ -107,6 +107,10 @@
                             @endforeach
                         </dl>
                         <section class="mt-8">
+                            <h2 class="mb-3 text-xl font-bold">Apuntar un pendiente</h2>
+                            <x-nuevo-pendiente :accion="route('expedientes.pendientes', $expediente)" />
+                        </section>
+                        <section class="mt-8">
                             <h2 class="mb-3 text-xl font-bold">Subir un archivo</h2>
                             <x-subir-archivo :accion="route('expedientes.archivos', $expediente)" />
                         </section>
