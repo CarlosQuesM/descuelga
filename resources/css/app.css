@@ -21,6 +21,8 @@
     --color-petroleo: #12495a;
     --color-hondo: #0c3441;
     --color-claro: #eef4f6;
+    --color-llamada: #16804a;
+    --color-llamada-hondo: #0f6539;
 }
 
 @layer components {

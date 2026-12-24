@@ -36,3 +36,39 @@ document.querySelectorAll('input[type=file][data-maximo-kb]').forEach((campo) =>
         campo.reportValidity();
     });
 });
+
+// Pantalla de llamada: el reloj y las pestañas de los asuntos.
+const llamada = document.querySelector('[data-llamada]');
+
+if (llamada) {
+    const formulario = document.querySelector('#colgar');
+    const reloj = llamada.querySelector('[data-reloj]');
+    const inicio = Date.now() - llamada.dataset.segundos * 1000;
+
+    const contar = () => {
+        const segundos = Math.min(Math.floor((Date.now() - inicio) / 1000), 86400);
+
+        formulario.elements.duracion.value = segundos;
+        reloj.textContent = [Math.floor(segundos / 60), segundos % 60].map((n) => String(n).padStart(2, '0')).join(':');
+    };
+
+    contar();
+    setInterval(contar, 1000);
+    formulario.addEventListener('submit', contar);
+
+    llamada.querySelectorAll('[data-pestana]').forEach((pestana) => {
+        pestana.addEventListener('click', () => {
+            formulario.elements.expediente_id.value = pestana.dataset.pestana;
+
+            llamada.querySelectorAll('[data-pestana]').forEach((otra) => otra.setAttribute('aria-pressed', otra === pestana));
+            llamada.querySelectorAll('[data-asunto]').forEach((asunto) => {
+                asunto.hidden = asunto.dataset.asunto !== pestana.dataset.pestana;
+            });
+        });
+    });
+
+    // En el móvil no, porque el teclado taparía lo que hay que leer.
+    if (window.innerWidth >= 1024) {
+        formulario.elements.texto.focus({ preventScroll: true });
+    }
+}

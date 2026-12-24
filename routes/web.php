@@ -7,6 +7,7 @@ use App\Http\Controllers\DocumentoController;
 use App\Http\Controllers\EstadoController;
 use App\Http\Controllers\ExpedienteController;
 use App\Http\Controllers\InicioController;
+use App\Http\Controllers\LlamadaController;
 use App\Http\Controllers\PendienteController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +37,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/clientes/{cliente}/editar', [ClienteController::class, 'edit'])->name('clientes.edit');
     Route::put('/clientes/{cliente}', [ClienteController::class, 'update'])->name('clientes.update');
     Route::post('/clientes/{cliente}/archivos', [DocumentoController::class, 'guardarEnCliente'])->name('clientes.archivos');
+    Route::get('/clientes/{cliente}/llamada', [LlamadaController::class, 'descolgar'])->name('clientes.llamada');
+    Route::post('/clientes/{cliente}/llamada', [LlamadaController::class, 'colgar'])->name('clientes.colgar');
 
     // Un expediente siempre se abre desde la ficha de su cliente.
     Route::get('/clientes/{cliente}/expedientes/nuevo', [ExpedienteController::class, 'create'])->name('expedientes.create');

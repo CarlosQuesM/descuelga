@@ -4,7 +4,12 @@
             <h1 class="text-3xl font-bold text-hondo">{{ $cliente->nombre }}</h1>
             <p class="mt-1 text-suave">{{ $cliente->tipo->etiqueta() }}@if ($cliente->nif), NIF {{ $cliente->nif }}@endif</p>
         </div>
-        <a href="{{ route('clientes.edit', $cliente) }}" class="boton-claro">Editar ficha</a>
+        <div class="flex items-center gap-4">
+            <a href="{{ route('clientes.edit', $cliente) }}" class="boton-claro">Editar ficha</a>
+            @if ($expedientes->isNotEmpty())
+                <x-descolgar :cliente="$cliente" />
+            @endif
+        </div>
     </div>
 
     <dl class="mt-5 flex flex-wrap gap-x-10 gap-y-3">

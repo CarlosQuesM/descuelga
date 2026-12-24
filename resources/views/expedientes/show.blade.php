@@ -15,21 +15,7 @@
                 </div>
                 <a href="{{ route('expedientes.edit', $expediente) }}" class="boton-claro">Editar expediente</a>
 
-                <ol class="flex w-full flex-wrap gap-x-3 gap-y-1" aria-label="Estado del expediente">
-                    @foreach (App\Enums\EstadoExpediente::cases() as $paso)
-                        <li @if ($paso === $expediente->estado) aria-current="step" @endif
-                            @class([
-                                'flex items-center gap-3',
-                                'font-bold text-petroleo' => $paso === $expediente->estado,
-                                'text-suave' => $paso->posicion() > $expediente->estado->posicion(),
-                            ])>
-                            {{ $paso->etiqueta() }}
-                            @unless ($loop->last)
-                                <span aria-hidden="true" class="w-4 border-t-2 border-linea"></span>
-                            @endunless
-                        </li>
-                    @endforeach
-                </ol>
+                <x-pasos :estado="$expediente->estado" class="w-full" />
             </header>
 
             <div class="grid lg:grid-cols-[1.55fr_1fr]">
@@ -97,13 +83,7 @@
                 </div>
 
                 <div class="flex flex-col">
-                    <section class="bg-petroleo px-5 py-7 text-white sm:px-7">
-                        <h2 class="flex items-center gap-2 text-xl font-bold">
-                            <svg viewBox="0 0 24 24" class="w-5 fill-current" aria-hidden="true"><path d="M17 9V7A5 5 0 0 0 7 7v2H5v13h14V9zM9 7a3 3 0 0 1 6 0v2H9z" /></svg>
-                            Solo para ti
-                        </h2>
-                        <p class="mt-3 whitespace-pre-line">{{ $expediente->notas_internas ?: 'No hay nada anotado.' }}</p>
-                    </section>
+                    <x-solo-para-ti :texto="$expediente->notas_internas" />
 
                     <div class="flex-1 bg-[#f2f6f7] px-5 py-7 sm:px-7">
                         <dl class="space-y-3">

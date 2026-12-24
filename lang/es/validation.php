@@ -32,6 +32,7 @@ return [
         'organo' => 'el juzgado',
         'password' => 'la contraseña',
         'pendiente' => 'lo que hay que hacer',
+        'promesa' => 'lo que le has prometido',
         'punto' => 'lo que puedes contarle',
         'telefono' => 'el teléfono',
         'tipo' => 'el tipo de cliente',
