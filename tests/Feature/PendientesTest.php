@@ -83,6 +83,27 @@ class PendientesTest extends TestCase
         $this->assertSame(0, Pendiente::count());
     }
 
+    public function test_el_inicio_avisa_de_lo_atrasado_y_de_los_proximos_siete_dias(): void
+    {
+        $this->travelTo('2026-12-24 10:00');
+        $this->apuntar(['tipo' => 'plazo', 'pendiente' => 'Dentro de ocho', 'fecha' => '2027-01-01']);
+        $this->apuntar(['tipo' => 'plazo', 'pendiente' => 'Dentro de siete', 'fecha' => '2026-12-31']);
+        $this->apuntar(['tipo' => 'tarea', 'pendiente' => 'Lo de hoy', 'fecha' => '2026-12-24']);
+        $this->apuntar(['tipo' => 'tarea', 'pendiente' => 'Lo atrasado', 'fecha' => '2026-12-20']);
+        $this->apuntar(['tipo' => 'tarea', 'pendiente' => 'Lo terminado', 'fecha' => '2026-12-24']);
+        Pendiente::where('texto', 'Lo terminado')->update(['hecho_el' => now()]);
+
+        $this->get('/')
+            ->assertSeeInOrder([
+                'Vence pronto',
+                'Lo atrasado', $this->expediente->cliente->nombre, 'Se ha pasado la fecha',
+                'Lo de hoy', 'Es hoy',
+                'Dentro de siete',
+            ])
+            ->assertDontSee('Dentro de ocho')
+            ->assertDontSee('Lo terminado');
+    }
+
     /** @param array<string, mixed> $datos */
     private function apuntar(array $datos): TestResponse
     {

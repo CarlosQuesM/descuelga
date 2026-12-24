@@ -4,6 +4,18 @@
         <x-buscador :accion="route('clientes.index')" texto="Buscar un cliente" ejemplo="Nombre, teléfono o NIF" />
     </div>
 
+    <section class="mt-12">
+        <h2 class="text-2xl font-bold">Vence pronto</h2>
+        <p class="text-suave">Lo atrasado y lo de los próximos 7 días, de todos los clientes.</p>
+        @if ($vencePronto->isEmpty())
+            <p class="mt-4">No vence nada en los próximos 7 días.</p>
+        @else
+            <div class="mt-4 rounded-md bg-white px-4">
+                <x-pendientes :pendientes="$vencePronto" con-expediente />
+            </div>
+        @endif
+    </section>
+
     <div class="mt-12 mb-4 flex flex-wrap items-end justify-between gap-3">
         <h2 class="text-2xl font-bold">Últimos expedientes</h2>
         <a href="{{ route('clientes.create') }}" class="boton-claro">Nuevo cliente</a>
