@@ -51,14 +51,16 @@ class ExpedienteController extends Controller
 
     public function show(Expediente $expediente): View
     {
-        $pendientes = $expediente->pendientes()->whereNull('hecho_el')->get();
+        $pendientes = $expediente->pendientes()->get();
+        $sinHacer = $pendientes->whereNull('hecho_el');
 
         return view('expedientes.show', [
             'expediente' => $expediente->load('cliente', 'responsable'),
             'documentos' => $expediente->documentos()->latest('id')->get(),
             'anotaciones' => $expediente->anotaciones()->with('autor')->get(),
-            'vencePronto' => $pendientes->where('tipo', '!=', TipoPendiente::Pedir),
-            'porPedir' => $pendientes->where('tipo', TipoPendiente::Pedir),
+            'vencePronto' => $sinHacer->where('tipo', '!=', TipoPendiente::Pedir),
+            'porPedir' => $sinHacer->where('tipo', TipoPendiente::Pedir),
+            'hechos' => $pendientes->whereNotNull('hecho_el')->sortByDesc('hecho_el'),
         ]);
     }
 

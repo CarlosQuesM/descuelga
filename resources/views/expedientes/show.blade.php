@@ -61,6 +61,13 @@
                         @endif
                     </section>
 
+                    @if ($hechos->isNotEmpty())
+                        <details class="mt-6">
+                            <summary class="enlace cursor-pointer">Ver lo que ya está hecho ({{ $hechos->count() }})</summary>
+                            <x-pendientes :pendientes="$hechos" />
+                        </details>
+                    @endif
+
                     <section class="mt-10">
                         <h2 class="border-b border-linea pb-2 text-xl font-bold">Archivos</h2>
                         @if ($documentos->isEmpty())

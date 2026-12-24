@@ -104,6 +104,55 @@ class PendientesTest extends TestCase
             ->assertDontSee('Lo terminado');
     }
 
+    public function test_lo_hecho_sale_de_las_listas_pero_no_se_borra(): void
+    {
+        $this->apuntar(['tipo' => 'tarea', 'pendiente' => 'Llamar al testigo', 'fecha' => today()->toDateString()]);
+        $pendiente = Pendiente::sole();
+
+        $this->from('/')->post("/pendientes/{$pendiente->id}/hecho")->assertRedirect('/');
+
+        $this->assertNotNull($pendiente->fresh()->hecho_el);
+        $this->get('/')->assertSee('No vence nada');
+        $this->get("/expedientes/{$this->expediente->id}")
+            ->assertSeeInOrder(['No hay nada con fecha', 'Ver lo que ya está hecho (1)', 'Llamar al testigo', 'Volver a poner']);
+    }
+
+    public function test_marcarlo_dos_veces_conserva_la_primera_fecha(): void
+    {
+        $this->apuntar(['tipo' => 'pedir', 'pendiente' => 'Copia del contrato']);
+        $pendiente = Pendiente::sole();
+
+        $this->travelTo('2026-12-24 10:00');
+        $this->post("/pendientes/{$pendiente->id}/hecho");
+        $this->travelTo('2026-12-26 10:00');
+        $this->post("/pendientes/{$pendiente->id}/hecho");
+
+        $this->assertSame('2026-12-24 10:00', $pendiente->fresh()->hecho_el->format('Y-m-d H:i'));
+    }
+
+    public function test_si_se_marca_por_error_se_puede_volver_a_poner(): void
+    {
+        $this->apuntar(['tipo' => 'plazo', 'pendiente' => 'Presentar el recurso', 'fecha' => today()->toDateString()]);
+        $pendiente = Pendiente::sole();
+
+        $this->post("/pendientes/{$pendiente->id}/hecho");
+        $this->delete("/pendientes/{$pendiente->id}/hecho");
+
+        $this->assertNull($pendiente->fresh()->hecho_el);
+        $this->get('/')->assertSeeInOrder(['Vence pronto', 'Presentar el recurso', 'Últimos expedientes']);
+    }
+
+    public function test_sin_entrar_no_se_puede_marcar_nada(): void
+    {
+        $this->apuntar(['tipo' => 'pedir', 'pendiente' => 'Copia del contrato']);
+        $pendiente = Pendiente::sole();
+        auth()->logout();
+
+        $this->post("/pendientes/{$pendiente->id}/hecho")->assertRedirect('/entrar');
+
+        $this->assertNull($pendiente->fresh()->hecho_el);
+    }
+
     /** @param array<string, mixed> $datos */
     private function apuntar(array $datos): TestResponse
     {

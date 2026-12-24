@@ -23,6 +23,7 @@ Route::middleware('guest')->group(function () {
 Route::pattern('cliente', '[0-9]{1,9}');
 Route::pattern('expediente', '[0-9]{1,9}');
 Route::pattern('documento', '[0-9]{1,9}');
+Route::pattern('pendiente', '[0-9]{1,9}');
 
 Route::middleware('auth')->group(function () {
     Route::get('/', InicioController::class)->name('inicio');
@@ -46,6 +47,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/expedientes/{expediente}/anotaciones', [AnotacionController::class, 'store'])->name('expedientes.anotaciones');
     Route::post('/expedientes/{expediente}/pendientes', [PendienteController::class, 'store'])->name('expedientes.pendientes');
     Route::post('/expedientes/{expediente}/archivos', [DocumentoController::class, 'guardarEnExpediente'])->name('expedientes.archivos');
+
+    Route::post('/pendientes/{pendiente}/hecho', [PendienteController::class, 'hecho'])->name('pendientes.hecho');
+    Route::delete('/pendientes/{pendiente}/hecho', [PendienteController::class, 'reabrir'])->name('pendientes.reabrir');
 
     Route::get('/archivos', [DocumentoController::class, 'index'])->name('documentos.index');
     Route::get('/archivos/{documento}', [DocumentoController::class, 'show'])->name('documentos.show');

@@ -19,4 +19,21 @@ class PendienteController extends Controller
 
         return redirect()->route('expedientes.show', $expediente)->with('aviso', 'Pendiente guardado.');
     }
+
+    public function hecho(Pendiente $pendiente): RedirectResponse
+    {
+        // Si ya estaba hecho, se conserva la primera fecha.
+        $pendiente->hecho_el ??= now();
+        $pendiente->save();
+
+        return back()->with('aviso', "Hecho: {$pendiente->texto}");
+    }
+
+    public function reabrir(Pendiente $pendiente): RedirectResponse
+    {
+        $pendiente->hecho_el = null;
+        $pendiente->save();
+
+        return back()->with('aviso', "Vuelve a estar pendiente: {$pendiente->texto}");
+    }
 }
