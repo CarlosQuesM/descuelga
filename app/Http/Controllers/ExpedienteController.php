@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\EstadoExpediente;
+use App\Enums\TipoPendiente;
 use App\Http\Requests\ExpedienteRequest;
 use App\Models\Cliente;
 use App\Models\Expediente;
@@ -50,10 +51,14 @@ class ExpedienteController extends Controller
 
     public function show(Expediente $expediente): View
     {
+        $pendientes = $expediente->pendientes()->whereNull('hecho_el')->get();
+
         return view('expedientes.show', [
             'expediente' => $expediente->load('cliente', 'responsable'),
             'documentos' => $expediente->documentos()->latest('id')->get(),
             'anotaciones' => $expediente->anotaciones()->with('autor')->get(),
+            'vencePronto' => $pendientes->where('tipo', '!=', TipoPendiente::Pedir),
+            'porPedir' => $pendientes->where('tipo', TipoPendiente::Pedir),
         ]);
     }
 

@@ -43,6 +43,24 @@
                         @endif
                     </section>
 
+                        <section class="mt-10">
+                            <h2 class="border-b border-linea pb-2 text-xl font-bold">Vence pronto</h2>
+                        @if ($vencePronto->isEmpty())
+                            <p class="mt-3 text-suave">No hay nada con fecha.</p>
+                        @else
+                            <x-pendientes :pendientes="$vencePronto" />
+                        @endif
+                    </section>
+
+                    <section class="mt-10">
+                        <h2 class="border-b border-linea pb-2 text-xl font-bold">Falta por pedir</h2>
+                        @if ($porPedir->isEmpty())
+                            <p class="mt-3 text-suave">No hay nada que pedirle al cliente.</p>
+                        @else
+                            <x-pendientes :pendientes="$porPedir" />
+                        @endif
+                    </section>
+
                     <section class="mt-10">
                         <h2 class="border-b border-linea pb-2 text-xl font-bold">Archivos</h2>
                         @if ($documentos->isEmpty())
@@ -51,6 +69,7 @@
                             <x-documentos :documentos="$documentos" />
                         @endif
                     </section>
+
                         <section class="mt-10">
                         <h2 class="border-b border-linea pb-2 text-xl font-bold">Historial</h2>
                             <form method="POST" action="{{ route('expedientes.anotaciones', $expediente) }}" class="space-y-3 border-b border-linea py-4">
