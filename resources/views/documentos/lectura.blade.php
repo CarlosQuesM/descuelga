@@ -14,14 +14,23 @@
 
     <p class="mt-6 rounded-md bg-[#fdf3d7] px-4 py-3">
         <strong>{{ $lectura->conIa ? 'Propuesta de la IA.' : 'Fechas encontradas.' }}</strong>
-        Compruébala con el documento: todavía no se ha guardado nada.
+        Compruébala con el documento: todavía no se ha guardado nada. Corrige lo que haga falta y guarda solo lo que esté bien.
     </p>
     @foreach ($lectura->avisos as $aviso)
         <p class="mt-3 rounded-md bg-[#fbe9e4] px-4 py-3">{{ $aviso }}</p>
     @endforeach
 
+    @if ($errors->any())
+        <div role="alert" class="mt-3 rounded-md bg-[#fbe9e4] px-4 py-3 font-semibold text-red-800">
+            @foreach ($errors->all() as $error)
+                <p>{{ $error }}</p>
+            @endforeach
+        </div>
+    @endif
+
     <div class="mt-6 grid items-start gap-6 lg:grid-cols-2">
-        <div class="rounded bg-white px-5 py-7 sm:px-8">
+        <form method="POST" action="{{ route('documentos.confirmar', $documento) }}" class="rounded bg-white px-5 py-7 sm:px-8">
+            @csrf
             @if ($lectura->resumen)
                 <section class="mb-9">
                     <h2 class="text-xl font-bold text-petroleo">Qué dice</h2>
@@ -31,18 +40,29 @@
 
             <section>
                 <h2 class="border-b border-linea pb-2 text-xl font-bold">Fechas</h2>
-                @forelse ($lectura->fechas as $fecha)
-                    <article class="border-b border-linea py-4">
-                        <h3 class="font-semibold">{{ $fecha['texto'] }}</h3>
+                @forelse ($lectura->fechas as $i => $fecha)
+                    @php
+                        $dia = Illuminate\Support\Carbon::parse($fecha['fecha']);
+                        $apuntado = $apuntados->contains(fn ($pendiente) => $pendiente->cita === $fecha['cita'] && $pendiente->tipo->value === $fecha['tipo']);
+                    @endphp
+                    <x-propuesta :nombre="'fechas['.$i.']'" :clave="'fechas.'.$i" :texto="$fecha['texto']" :apuntado="$apuntado">
                         <p class="text-lg">
                             {{ App\Enums\TipoPendiente::from($fecha['tipo'])->etiqueta() }}:
-                            <strong>{{ $fecha['antes'] ? 'antes del ' : '' }}{{ Illuminate\Support\Carbon::parse($fecha['fecha'])->translatedFormat('l j \d\e F \d\e Y') }}@if ($fecha['hora']), a las {{ $fecha['hora'] }}@endif</strong>
+                            <strong>{{ $fecha['antes'] ? 'antes del ' : '' }}{{ $dia->translatedFormat('l j \d\e F \d\e Y') }}@if ($fecha['hora']), a las {{ $fecha['hora'] }}@endif</strong>
                         </p>
                         @if ($fecha['antes'])
-                            <p class="font-semibold text-red-800">Ojo: ese día ya es tarde.</p>
+                            <p class="font-semibold text-red-800">Ojo: ese día ya es tarde. Te propongo el anterior.</p>
                         @endif
                         <x-cita :texto="$fecha['cita']" />
-                    </article>
+                        <div class="flex flex-wrap gap-3">
+                            <label class="flex-1 basis-40 font-semibold">Fecha
+                                <input type="date" name="fechas[{{ $i }}][fecha]" value="{{ old('fechas.'.$i.'.fecha', ($fecha['antes'] ? $dia->subDay() : $dia)->toDateString()) }}" class="campo font-normal">
+                            </label>
+                            <label class="flex-1 basis-32 font-semibold">Hora
+                                <input type="time" name="fechas[{{ $i }}][hora]" value="{{ old('fechas.'.$i.'.hora', $fecha['hora']) }}" class="campo font-normal">
+                            </label>
+                        </div>
+                    </x-propuesta>
                 @empty
                     <p class="mt-3 text-suave">No se ha encontrado ninguna fecha pendiente.</p>
                 @endforelse
@@ -50,21 +70,33 @@
 
             @if ($lectura->contar)
                 <section class="mt-9">
-                    <h2 class="text-xl font-bold text-petroleo">Puedes contarle</h2>
-                    <p class="mt-2 text-xl leading-snug">{{ $lectura->contar }}</p>
+                    <h2 class="border-b border-linea pb-2 text-xl font-bold text-petroleo">Puedes contarle</h2>
+                    @if ($documento->expediente->punto)
+                        <p class="mt-3 text-suave">Ahora pone: «{{ $documento->expediente->punto }}»</p>
+                    @endif
+                    {{-- Apuntar algo nuevo viene marcado; sustituir lo que ya hay escrito, no. --}}
+                    <label class="mt-3 flex items-center gap-3 font-semibold">
+                        <input type="checkbox" name="cambiar_punto" value="1" class="size-5 accent-petroleo" @checked($errors->any() ? old('cambiar_punto') : blank($documento->expediente->punto))>
+                        Cambiarlo por esto
+                    </label>
+                    <textarea name="contar" rows="6" maxlength="2000" aria-label="Lo que puedes contarle" class="campo text-lg">{{ old('contar', $lectura->contar) }}</textarea>
                 </section>
             @endif
 
             @if ($lectura->pedir)
                 <section class="mt-9">
                     <h2 class="border-b border-linea pb-2 text-xl font-bold">Pídele</h2>
-                    @foreach ($lectura->pedir as $cosa)
-                        <article class="border-b border-linea py-4">
-                            <h3 class="font-semibold">{{ $cosa['texto'] }}</h3>
+                    @foreach ($lectura->pedir as $i => $cosa)
+                        <x-propuesta :nombre="'pedir['.$i.']'" :clave="'pedir.'.$i" :texto="$cosa['texto']"
+                            :apuntado="$apuntados->contains(fn ($pendiente) => $pendiente->cita === $cosa['cita'] && $pendiente->texto === $cosa['texto'])">
                             <x-cita :texto="$cosa['cita']" />
-                        </article>
+                        </x-propuesta>
                     @endforeach
                 </section>
+            @endif
+
+            @if ($lectura->fechas || $lectura->contar || $lectura->pedir)
+                <button type="submit" class="boton mt-8 w-full text-lg" data-espera="Guardando…">Guardar lo marcado</button>
             @endif
 
             @if ($lectura->enviado)
@@ -74,7 +106,7 @@
                     <p class="mt-3 rounded-md bg-[#f2f6f7] px-4 py-3 whitespace-pre-line">{{ $lectura->enviado }}</p>
                 </details>
             @endif
-        </div>
+        </form>
 
         <div class="lg:sticky lg:top-6">
             {{-- En el móvil no cabe al lado: se abre aparte. --}}

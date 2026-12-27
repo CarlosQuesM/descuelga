@@ -140,6 +140,14 @@ class LecturaConIaTest extends TestCase
         $this->assertNotEmpty($lectura->avisos);
     }
 
+    public function test_si_no_hay_nada_que_contar_no_es_un_descarte(): void
+    {
+        $lectura = $this->leer(['contar' => null]);
+
+        $this->assertNull($lectura->contar);
+        $this->assertSame([], $lectura->avisos);
+    }
+
     public function test_solo_propone_pedir_lo_que_dice_el_documento(): void
     {
         $this->assertSame([], $this->leer(['pedir' => [['texto' => 'El pasaporte', 'cita' => 'debe traer el pasaporte en vigor']]])->pedir);

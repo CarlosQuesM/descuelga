@@ -17,6 +17,9 @@
                         a las {{ substr($pendiente->hora, 0, 5) }}
                     @endif
                 </p>
+                @if ($pendiente->cita)
+                    <x-cita :texto="$pendiente->cita" :documento="$pendiente->documento" />
+                @endif
                 @if ($pendiente->hecho_el)
                     <p class="font-semibold">Hecho el {{ $pendiente->hecho_el->translatedFormat('j M Y, H:i') }}</p>
                 @elseif ($pendiente->fecha?->isBefore(today()))

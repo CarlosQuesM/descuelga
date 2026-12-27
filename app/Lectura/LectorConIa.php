@@ -35,10 +35,10 @@ class LectorConIa
         $fechas = $this->comprobarFechas($respuesta['fechas'], $original);
         $pedir = $this->comprobarCitas($respuesta['pedir'], $original);
         $resumen = $this->comprobarTexto($respuesta['resumen'], $original);
-        $contar = $this->comprobarTexto($respuesta['contar'], $original);
+        $contar = blank($respuesta['contar']) ? null : $this->comprobarTexto($respuesta['contar'], $original);
 
         $descartados = count($respuesta['fechas']) - count($fechas) + count($respuesta['pedir']) - count($pedir)
-            + ($resumen === null ? 1 : 0) + ($contar === null ? 1 : 0);
+            + ($resumen === null ? 1 : 0) + ($contar === null && filled($respuesta['contar']) ? 1 : 0);
 
         return new Lectura(
             conIa: true,

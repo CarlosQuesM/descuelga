@@ -2,12 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\TipoPendiente;
+use App\Http\Requests\ConfirmarLecturaRequest;
 use App\Lectura\LectorConIa;
 use App\Lectura\Lectura;
 use App\Lectura\LecturaImposible;
 use App\Models\Documento;
+use App\Models\Pendiente;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class LecturaController extends Controller
@@ -42,6 +46,53 @@ class LecturaController extends Controller
         return view('documentos.lectura', [
             'documento' => $documento->load('expediente.cliente'),
             'lectura' => new Lectura(...$propuesta),
+            'apuntados' => Pendiente::whereBelongsTo($documento)->get(),
         ]);
+    }
+
+    /**
+     * Guarda lo que el abogado ha marcado y corregido. Aquí es donde la propuesta pasa a la base de datos.
+     */
+    public function confirmar(ConfirmarLecturaRequest $request, Documento $documento): RedirectResponse
+    {
+        $expediente = $documento->expediente()->firstOrFail();
+        $propuesta = $request->session()->get("lecturas.{$documento->id}");
+        $ficha = redirect()->route('expedientes.show', $expediente);
+
+        if ($propuesta === null) {
+            return $ficha->with('problema', 'Esa lectura ya se guardó o ha caducado. Vuelve a leer el documento.');
+        }
+
+        // Todo o nada: que no quede el juicio apuntado y el texto para el cliente sin cambiar.
+        DB::transaction(function () use ($request, $documento, $expediente, $propuesta) {
+            foreach ($request->marcadas('fechas') as $i => $dato) {
+                $this->apuntar($request, $documento, TipoPendiente::from($propuesta['fechas'][$i]['tipo']), $propuesta['fechas'][$i]['cita'], $dato);
+            }
+
+            foreach ($request->marcadas('pedir') as $i => $dato) {
+                $this->apuntar($request, $documento, TipoPendiente::Pedir, $propuesta['pedir'][$i]['cita'], ['texto' => $dato['texto']]);
+            }
+
+            if ($request->boolean('cambiar_punto')) {
+                $expediente->update(['punto' => $request->validated('contar')]);
+            }
+        });
+
+        $request->session()->forget("lecturas.{$documento->id}");
+
+        return $ficha->with('aviso', 'Guardado. Ya lo verás aquí y en la pantalla de llamada.');
+    }
+
+    /**
+     * El abogado puede corregir el texto, la fecha y la hora. El tipo, la frase y el documento los pone el servidor.
+     */
+    private function apuntar(Request $request, Documento $documento, TipoPendiente $tipo, string $cita, array $dato): void
+    {
+        $pendiente = new Pendiente(['tipo' => $tipo, 'texto' => $dato['texto'], 'fecha' => $dato['fecha'] ?? null, 'hora' => $dato['hora'] ?? null]);
+        $pendiente->cita = $cita;
+        $pendiente->documento()->associate($documento);
+        $pendiente->expediente()->associate($documento->expediente);
+        $pendiente->autor()->associate($request->user());
+        $pendiente->save();
     }
 }

@@ -26,6 +26,14 @@ class Pendiente extends Model
         return $this->belongsTo(Expediente::class);
     }
 
+    /**
+     * El documento de donde salió, si lo encontró la lectura con IA.
+     */
+    public function documento(): BelongsTo
+    {
+        return $this->belongsTo(Documento::class);
+    }
+
     public function autor(): BelongsTo
     {
         return $this->belongsTo(User::class);

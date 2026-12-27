@@ -51,7 +51,7 @@ class ExpedienteController extends Controller
 
     public function show(Expediente $expediente): View
     {
-        $pendientes = $expediente->pendientes()->get();
+        $pendientes = $expediente->pendientes()->with('documento')->get();
         $sinHacer = $pendientes->whereNull('hecho_el');
 
         return view('expedientes.show', [

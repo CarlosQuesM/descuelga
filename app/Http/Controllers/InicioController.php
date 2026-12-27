@@ -16,7 +16,7 @@ class InicioController extends Controller
             // Sin límite a propósito: un plazo escondido es peor que una lista larga.
             'vencePronto' => Pendiente::whereNull('hecho_el')
                 ->whereDate('fecha', '<=', today()->addDays(self::DIAS_DE_AVISO))
-                ->with('expediente.cliente')
+                ->with('expediente.cliente', 'documento')
                 ->orderBy('fecha')->orderBy('hora')->orderBy('id')
                 ->get(),
             'expedientes' => Expediente::with('cliente')->latest('updated_at')->latest('id')->limit(6)->get(),
