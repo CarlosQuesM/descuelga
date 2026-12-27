@@ -28,6 +28,12 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Lectura de documentos con IA. Sin clave, la aplicación busca las fechas sin IA y lo avisa.
+    'groq' => [
+        'key' => env('GROQ_API_KEY'),
+        'modelo' => env('GROQ_MODELO', 'openai/gpt-oss-120b'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
