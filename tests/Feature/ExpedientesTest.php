@@ -21,6 +21,23 @@ class ExpedientesTest extends TestCase
         $this->actingAs($this->usuario);
     }
 
+    public function test_desde_cualquier_pantalla_se_puede_volver(): void
+    {
+        $expediente = Expediente::factory()->for(Cliente::factory()->create(['nombre' => 'Marta Rueda']))->create();
+        $cliente = "/clientes/{$expediente->cliente_id}";
+
+        foreach ([
+            "/expedientes/{$expediente->id}" => [$cliente, 'Volver a Marta Rueda'],
+            "/expedientes/{$expediente->id}/editar" => ["/expedientes/{$expediente->id}", 'Volver al expediente'],
+            "{$cliente}/expedientes/nuevo" => [$cliente, 'Volver a Marta Rueda'],
+            "{$cliente}/editar" => [$cliente, 'Volver a Marta Rueda'],
+            $cliente => ['/clientes', 'Volver a clientes'],
+            '/clientes/nuevo' => ['/clientes', 'Volver a clientes'],
+        ] as $pantalla => [$destino, $texto]) {
+            $this->get($pantalla)->assertOk()->assertSee('href="'.url($destino).'"', false)->assertSee($texto);
+        }
+    }
+
     public function test_se_abre_un_expediente_desde_la_ficha_del_cliente(): void
     {
         $cliente = Cliente::factory()->create(['nombre' => 'Marta Rueda']);

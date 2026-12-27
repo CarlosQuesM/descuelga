@@ -1,4 +1,5 @@
 <x-app :titulo="'Lectura de '.$documento->nombre">
+    <x-volver :a="route('expedientes.show', $documento->expediente)" texto="Volver al expediente" />
     <header class="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <div>
             <h1 class="text-3xl font-bold text-hondo">{{ $documento->nombre }}</h1>

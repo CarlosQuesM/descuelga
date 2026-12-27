@@ -1,4 +1,5 @@
 <x-app :titulo="$cliente->nombre">
+    <x-volver :a="route('clientes.index')" texto="Volver a clientes" />
     <div class="flex flex-wrap items-start justify-between gap-4">
         <div>
             <h1 class="text-3xl font-bold text-hondo">{{ $cliente->nombre }}</h1>

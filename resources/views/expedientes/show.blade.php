@@ -5,6 +5,8 @@
         </div>
     @endif
 
+    <x-volver :a="route('clientes.show', $expediente->cliente)" :texto="'Volver a '.$expediente->cliente->nombre" />
+
     {{-- La carpetilla: la pestaña y el borde llevan el color de la jurisdicción. --}}
     <div style="--carpeta: {{ $expediente->jurisdiccion->color() }}">
         <p class="ml-5 inline-block rounded-t-lg bg-(--carpeta) px-5 pt-2 pb-2 font-semibold">{{ $expediente->jurisdiccion->etiqueta() }} {{ $expediente->numero }}</p>
