@@ -50,6 +50,7 @@ class LectorConIa
                 $descartados > 0 ? "Se ha descartado parte de la respuesta de la IA ({$descartados}): no se ha podido comprobar en el documento o la fecha ya ha pasado." : null,
                 $enviado !== $protegido->texto() ? 'El documento es largo y la IA solo ha leído el principio. Revisa el resto.' : null,
             ])),
+            enviado: $enviado,
         );
     }
 
@@ -64,6 +65,7 @@ class LectorConIa
         return array_map(fn (array $fecha) => [
             ...$fecha,
             'hora' => in_array($fecha['hora'], Fechas::horas($fecha['cita']), true) ? $fecha['hora'] : null,
+            'antes' => Fechas::diceAntesDe($fecha['cita'], $fecha['fecha']),
         ], $this->comprobarCitas($buenas, $original));
     }
 

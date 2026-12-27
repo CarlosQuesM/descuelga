@@ -25,6 +25,7 @@ class LectorSinIa
                         'fecha' => $fecha,
                         'hora' => count($horas) === 1 ? $horas[0] : null,
                         'cita' => $frase,
+                        'antes' => Fechas::diceAntesDe($frase, $fecha),
                     ];
                 }
             }

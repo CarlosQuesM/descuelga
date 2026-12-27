@@ -8,9 +8,10 @@ namespace App\Lectura;
 readonly class Lectura
 {
     /**
-     * @param  list<array{tipo: string, texto: string, fecha: string, hora: ?string, cita: string}>  $fechas
+     * @param  list<array{tipo: string, texto: string, fecha: string, hora: ?string, cita: string, antes: bool}>  $fechas
      * @param  list<array{texto: string, cita: string}>  $pedir
      * @param  list<string>  $avisos
+     * @param  ?string  $enviado  El texto que ha recibido la IA, con los datos personales tapados
      */
     public function __construct(
         public bool $conIa,
@@ -19,5 +20,6 @@ readonly class Lectura
         public ?string $contar = null,
         public array $pedir = [],
         public array $avisos = [],
+        public ?string $enviado = null,
     ) {}
 }

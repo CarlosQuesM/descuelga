@@ -7,6 +7,7 @@ use App\Http\Controllers\DocumentoController;
 use App\Http\Controllers\EstadoController;
 use App\Http\Controllers\ExpedienteController;
 use App\Http\Controllers\InicioController;
+use App\Http\Controllers\LecturaController;
 use App\Http\Controllers\LlamadaController;
 use App\Http\Controllers\PendienteController;
 use Illuminate\Support\Facades\Route;
@@ -57,4 +58,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/archivos', [DocumentoController::class, 'index'])->name('documentos.index');
     Route::get('/archivos/{documento}', [DocumentoController::class, 'show'])->name('documentos.show');
     Route::delete('/archivos/{documento}', [DocumentoController::class, 'destroy'])->name('documentos.destroy');
+    Route::post('/archivos/{documento}/lectura', [LecturaController::class, 'store'])->name('documentos.leer');
+    Route::get('/archivos/{documento}/lectura', [LecturaController::class, 'show'])->name('documentos.lectura');
 });

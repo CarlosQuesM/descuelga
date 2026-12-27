@@ -66,6 +66,14 @@ class Documento extends Model
         return is_resource($contenido) ? stream_get_contents($contenido) : (string) $contenido;
     }
 
+    /**
+     * La IA solo lee los PDF que están en un expediente: lo que encuentra se apunta en él.
+     */
+    public function sePuedeLeer(): bool
+    {
+        return $this->tipo === TipoArchivo::Pdf && $this->expediente_id !== null;
+    }
+
     public function nombreDeArchivo(): string
     {
         $extension = '.'.$this->tipo->value;

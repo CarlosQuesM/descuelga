@@ -83,6 +83,22 @@ class Fechas
         return array_values(array_unique($horas));
     }
 
+    /**
+     * "Antes del 5 de febrero" no incluye el día 5: el último día es el 4.
+     */
+    public static function diceAntesDe(string $frase, string $fecha): bool
+    {
+        preg_match_all('/antes\s+del?\s+(?:pr[oó]ximo\s+)?(?:d[ií]a\s+)?(.{8,30})/iu', $frase, $halladas);
+
+        foreach ($halladas[1] as $resto) {
+            if ((self::completas($resto)[0] ?? null) === $fecha) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static function fecha(int $anio, int $mes, int $dia): ?string
     {
         return checkdate($mes, $dia, $anio) ? sprintf('%04d-%02d-%02d', $anio, $mes, $dia) : null;

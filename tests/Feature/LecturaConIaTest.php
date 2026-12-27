@@ -71,7 +71,7 @@ class LecturaConIaTest extends TestCase
         $this->assertTrue($lectura->conIa);
         $this->assertSame('El tribunal cita a Marta Rueda a juicio.', $lectura->resumen);
         $this->assertSame('El juicio es el 18 de febrero de 2027 a las 10:15.', $lectura->contar);
-        $this->assertSame([[...self::JUICIO, 'cita' => self::FRASE]], $lectura->fechas);
+        $this->assertSame([[...self::JUICIO, 'cita' => self::FRASE, 'antes' => false]], $lectura->fechas);
         $this->assertSame('El DNI original', $lectura->pedir[0]['texto']);
         $this->assertSame([], $lectura->avisos);
     }
@@ -199,6 +199,14 @@ class LecturaConIaTest extends TestCase
         $this->assertSame(['10:00'], Fechas::horas('a las 10 horas'));
         $this->assertSame(['17:30'], Fechas::horas('a las 5:30 de la tarde'));
         $this->assertSame([], Fechas::horas('El 18.02.2027, 1.250,50 euros, artículo 10.15, en 48 horas.'));
+    }
+
+    public function test_antes_del_dia_5_no_incluye_el_dia_5(): void
+    {
+        $this->assertTrue(Fechas::diceAntesDe('Debe solicitarlo antes del 5 de febrero de 2027.', '2027-02-05'));
+        $this->assertTrue(Fechas::diceAntesDe('Conteste antes del próximo día 05/02/2027.', '2027-02-05'));
+        $this->assertFalse(Fechas::diceAntesDe('Hasta el 5 de febrero de 2027, y antes del juicio.', '2027-02-05'));
+        $this->assertFalse(Fechas::diceAntesDe('Antes del 5 de febrero de 2027 y el 18 de febrero de 2027.', '2027-02-18'));
     }
 
     public function test_encuentra_una_frase_con_una_marca_al_final(): void

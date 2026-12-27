@@ -23,6 +23,10 @@
             <p role="status" class="mb-6 rounded-md bg-[#dceee4] px-4 py-3 font-semibold">{{ session('aviso') }}</p>
         @endif
 
+        @if (session('problema'))
+            <p role="alert" class="mb-6 rounded-md bg-[#fbe9e4] px-4 py-3 font-semibold text-red-800">{{ session('problema') }}</p>
+        @endif
+
         {{ $slot }}
     </main>
 </x-pagina>
