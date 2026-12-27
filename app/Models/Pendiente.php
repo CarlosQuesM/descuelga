@@ -4,12 +4,16 @@ namespace App\Models;
 
 use App\Enums\TipoPendiente;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable(['tipo', 'texto', 'fecha', 'hora'])]
 class Pendiente extends Model
 {
+    private const DIAS_DE_AVISO = 7;
+
     protected $table = 'pendientes';
 
     protected function casts(): array
@@ -24,6 +28,17 @@ class Pendiente extends Model
     public function expediente(): BelongsTo
     {
         return $this->belongsTo(Expediente::class);
+    }
+
+    /**
+     * Lo atrasado y lo de los próximos días.
+     */
+    #[Scope]
+    protected function vencePronto(Builder $consulta): void
+    {
+        $consulta->whereNull('hecho_el')
+            ->whereDate('fecha', '<=', today()->addDays(self::DIAS_DE_AVISO))
+            ->orderBy('fecha')->orderBy('hora')->orderBy('id');
     }
 
     /**

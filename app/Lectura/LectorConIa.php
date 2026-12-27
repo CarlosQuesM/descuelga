@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 class LectorConIa
 {
     /** Unas cinco páginas. Más no caben en el límite por minuto del plan gratuito. */
-    private const MAXIMO = 12000;
+    public const MAXIMO = 12000;
 
     public function __construct(private Groq $groq, private LectorSinIa $sinIa) {}
 
@@ -34,8 +34,8 @@ class LectorConIa
         $original = new TextoOriginal($enviado);
         $fechas = $this->comprobarFechas($respuesta['fechas'], $original);
         $pedir = $this->comprobarCitas($respuesta['pedir'], $original);
-        $resumen = $this->comprobarTexto($respuesta['resumen'], $original);
-        $contar = blank($respuesta['contar']) ? null : $this->comprobarTexto($respuesta['contar'], $original);
+        $resumen = $original->respaldaFechas($respuesta['resumen']) ? $respuesta['resumen'] : null;
+        $contar = filled($respuesta['contar']) && $original->respaldaFechas($respuesta['contar']) ? $respuesta['contar'] : null;
 
         $descartados = count($respuesta['fechas']) - count($fechas) + count($respuesta['pedir']) - count($pedir)
             + ($resumen === null ? 1 : 0) + ($contar === null && filled($respuesta['contar']) ? 1 : 0);
@@ -85,21 +85,6 @@ class LectorConIa
         }
 
         return $comprobados;
-    }
-
-    /**
-     * El resumen no se puede comprobar palabra por palabra, pero sus fechas y sus horas sí.
-     */
-    private function comprobarTexto(string $texto, TextoOriginal $original): ?string
-    {
-        $documento = $original->completo();
-        $inventado = [
-            ...array_diff(Fechas::completas($texto), Fechas::completas($documento)),
-            ...array_diff(Fechas::diasYMeses($texto), Fechas::diasYMeses($documento)),
-            ...array_diff(Fechas::horas($texto), Fechas::horas($documento)),
-        ];
-
-        return $inventado === [] ? $texto : null;
     }
 
     private function restaurar(mixed $dato, TextoProtegido $protegido): mixed

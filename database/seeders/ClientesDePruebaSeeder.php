@@ -180,7 +180,11 @@ class ClientesDePruebaSeeder extends Seeder
                             'punto' => "La audiencia previa es el {$audiencia}. No hace falta que venga.",
                             'notas_internas' => 'Faltan las fotos de las obras. Sin ellas, el informe del perito se queda corto.',
                         ],
-                        'archivos' => ['presupuesto-obras' => ['Presupuesto de la reforma', CategoriaDocumento::Contrato, '2026-04-08 17:15']],
+                        // Cuatro páginas: es el que sirve para preguntar a la IA.
+                        'archivos' => [
+                            'presupuesto-obras' => ['Presupuesto de la reforma', CategoriaDocumento::Contrato, '2026-04-08 17:15'],
+                            'contrato-reforma' => ['Contrato de reforma', CategoriaDocumento::Contrato, '2026-04-08 17:20'],
+                        ],
                         'pendientes' => [
                             $this->pendiente(TipoPendiente::Pedir, 'Fotos de las obras'),
                             $this->pendiente(TipoPendiente::Tarea, 'Revisar el informe del perito', 5),

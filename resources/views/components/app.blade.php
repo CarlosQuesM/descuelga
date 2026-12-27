@@ -18,7 +18,7 @@
         </div>
     </header>
 
-    <main class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+    <main class="mx-auto max-w-6xl px-4 pt-8 pb-24 sm:px-6">
         @if (session('aviso'))
             <p role="status" class="mb-6 rounded-md bg-[#dceee4] px-4 py-3 font-semibold">{{ session('aviso') }}</p>
         @endif
@@ -29,4 +29,8 @@
 
         {{ $slot }}
     </main>
+
+    @unless (request()->routeIs('asistente.*'))
+        <x-asistente />
+    @endunless
 </x-pagina>

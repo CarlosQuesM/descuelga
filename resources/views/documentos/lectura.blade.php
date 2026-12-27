@@ -115,7 +115,8 @@
             @endif
         </form>
 
-        <div class="lg:sticky lg:top-6">
+        {{-- Ocupa el alto de la ventana y no se mueve: el documento siempre queda a la vista. --}}
+        <div class="lg:sticky lg:top-6 lg:flex lg:h-[calc(100vh-3rem)] lg:flex-col">
             @if ($documento->estaSinRevisar())
                 <form method="POST" action="{{ route('documentos.revisado', $documento) }}" class="mb-4">
                     @csrf
@@ -123,9 +124,32 @@
                     <button type="submit" class="boton-claro">No hay nada que apuntar</button>
                 </form>
             @endif
+            @if ($lectura->conIa)
+                <section class="mb-4 rounded bg-white px-5 py-5 lg:max-h-[55%] lg:shrink-0 lg:overflow-y-auto">
+                    <h2 class="text-xl font-bold text-petroleo">Pregunta al documento</h2>
+                    <p class="text-suave">Responde solo con lo que pone, y te enseña la frase.</p>
+                    <form method="POST" action="{{ route('documentos.preguntar', $documento) }}" data-preguntar>
+                        @csrf
+                        <div class="mt-3 flex gap-2">
+                            <input type="text" name="pregunta" maxlength="300" required autocomplete="off" aria-label="Tu pregunta" placeholder="¿Qué pasa si no va?" class="campo mt-0 flex-1">
+                            <button type="submit" class="boton" data-espera="Buscando…">Preguntar</button>
+                        </div>
+                        {{-- Para no empezar en blanco. Desaparecen con la primera pregunta. --}}
+                        @unless ($respuestas)
+                            <div class="mt-3 flex flex-wrap gap-2" data-ejemplos>
+                                @foreach (['¿Qué hay que hacer?', '¿Qué plazo hay?', '¿Se puede recurrir?'] as $ejemplo)
+                                    <button type="submit" name="pregunta" value="{{ $ejemplo }}" formnovalidate class="boton-claro px-3 py-1 font-normal" data-espera="Buscando…">{{ $ejemplo }}</button>
+                                @endforeach
+                            </div>
+                        @endunless
+                    </form>
+                    <p role="alert" class="mt-3 font-semibold text-red-800" data-problema>{{ $errors->pregunta->first() }}</p>
+                    <div class="mt-4" aria-live="polite" data-respuestas>@include('documentos.respuestas')</div>
+                </section>
+            @endif
             {{-- En el móvil no cabe al lado: se abre aparte. --}}
             <a href="{{ route('documentos.show', $documento) }}" target="_blank" class="enlace">Abrir el documento en otra pestaña</a>
-            <iframe src="{{ route('documentos.show', $documento) }}#toolbar=0&navpanes=0&view=FitH" title="{{ $documento->nombre }}" loading="lazy" class="mt-3 hidden h-[80vh] w-full rounded border border-linea bg-white lg:block"></iframe>
+            <iframe src="{{ route('documentos.show', $documento) }}#toolbar=0&navpanes=0&view=FitH" title="{{ $documento->nombre }}" loading="lazy" class="mt-3 hidden min-h-0 w-full flex-1 rounded border border-linea bg-white lg:block"></iframe>
         </div>
     </div>
 </x-app>

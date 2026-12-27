@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccesoController;
 use App\Http\Controllers\AnotacionController;
+use App\Http\Controllers\AsistenteController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\DocumentoController;
 use App\Http\Controllers\EstadoController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\InicioController;
 use App\Http\Controllers\LecturaController;
 use App\Http\Controllers\LlamadaController;
 use App\Http\Controllers\PendienteController;
+use App\Http\Controllers\PreguntaController;
 use App\Http\Controllers\ResumenController;
 use Illuminate\Support\Facades\Route;
 
@@ -34,6 +36,10 @@ Route::pattern('pendiente', '[0-9]{1,9}');
 Route::middleware('auth')->group(function () {
     Route::get('/', InicioController::class)->name('inicio');
     Route::post('/salir', [AccesoController::class, 'salir'])->name('salir');
+
+    Route::get('/asistente', [AsistenteController::class, 'show'])->name('asistente.show');
+    Route::post('/asistente', [AsistenteController::class, 'store'])->name('asistente.store');
+    Route::delete('/asistente', [AsistenteController::class, 'destroy'])->name('asistente.destroy');
 
     Route::get('/clientes', [ClienteController::class, 'index'])->name('clientes.index');
     Route::get('/clientes/nuevo', [ClienteController::class, 'create'])->name('clientes.create');
@@ -69,4 +75,5 @@ Route::middleware('auth')->group(function () {
     Route::post('/archivos/{documento}/lectura', [LecturaController::class, 'store'])->name('documentos.leer');
     Route::get('/archivos/{documento}/lectura', [LecturaController::class, 'show'])->name('documentos.lectura');
     Route::post('/archivos/{documento}/lectura/confirmar', [LecturaController::class, 'confirmar'])->name('documentos.confirmar');
+    Route::post('/archivos/{documento}/preguntas', PreguntaController::class)->name('documentos.preguntar');
 });

@@ -1,0 +1,274 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Asistente\ClienteEnTexto;
+use App\Enums\CategoriaDocumento;
+use App\Enums\EstadoExpediente;
+use App\Enums\Jurisdiccion;
+use App\Enums\TipoAnotacion;
+use App\Enums\TipoArchivo;
+use App\Enums\TipoPendiente;
+use App\Models\Cliente;
+use App\Models\Documento;
+use App\Models\Expediente;
+use App\Models\Pendiente;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Testing\TestResponse;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
+use Tests\TestCase;
+
+class AsistenteTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Cliente $marta;
+
+    private Expediente $despido;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo('2026-12-28 12:00');
+        $this->actingAs(User::factory()->create());
+        Http::preventStrayRequests();
+
+        $this->marta = Cliente::factory()->create(['nombre' => 'Marta Rueda', 'nif' => '00000014Z', 'telefono' => '600 000 014']);
+        Expediente::factory()->for($this->marta)->create(['titulo' => 'Devolución de la fianza', 'estado' => EstadoExpediente::Cerrado, 'punto' => 'Asunto cerrado.']);
+        $this->despido = Expediente::factory()->for($this->marta)->create([
+            'numero' => '2026/0005', 'titulo' => 'Despido', 'jurisdiccion' => Jurisdiccion::Laboral, 'estado' => EstadoExpediente::Presentado,
+            'punto' => 'La demanda está presentada.', 'notas_internas' => "El testigo, Julián Soto, no ha confirmado.\n\nQueda por cobrar la segunda provisión de fondos.",
+        ]);
+    }
+
+    private function escribir(string $mensaje, array $otros = []): TestResponse
+    {
+        return $this->post('/asistente', ['mensaje' => $mensaje, ...$otros], ['X-Requested-With' => 'XMLHttpRequest'])->assertOk();
+    }
+
+    private function laIaElige(string $consulta, array $palabras = [], string $estado = 'todos'): void
+    {
+        config(['services.groq.key' => 'clave-de-prueba']);
+        Http::fake(['api.groq.com/*' => Http::response(['choices' => [['message' => ['content' => json_encode(compact('consulta', 'estado', 'palabras'))]]]])]);
+    }
+
+    private function apuntar(TipoPendiente $tipo, string $texto, ?string $fecha = null, ?string $hora = null): void
+    {
+        $pendiente = new Pendiente(compact('tipo', 'texto', 'fecha', 'hora'));
+        $pendiente->expediente()->associate($this->despido);
+        $pendiente->save();
+    }
+
+    private function subirCitacion(): void
+    {
+        $documento = new Documento(['nombre' => 'Citación a juicio', 'categoria' => CategoriaDocumento::Notificacion]);
+        $documento->tipo = TipoArchivo::Pdf;
+        $documento->cliente()->associate($this->marta);
+        $documento->expediente()->associate($this->despido);
+        $documento->guardarConContenido('%PDF-1.4');
+    }
+
+    #[TestWith(['Marta Rueda'])]
+    #[TestWith(['marta'])]
+    #[TestWith(['Los expedientes de la señora Rueda'])]
+    #[TestWith(['600000014'])]
+    #[TestWith(['600 000 014'])]
+    #[TestWith(['00000014-Z'])]
+    #[TestWith(['mart'])]
+    public function test_con_un_nombre_ensena_sus_expedientes_sin_usar_la_ia(string $escrito): void
+    {
+        $this->escribir($escrito)
+            ->assertSee('Marta Rueda tiene 2 expedientes: 1 abierto y 1 cerrado.')
+            ->assertSeeInOrder(['Despido', 'Abierto', 'Laboral 2026/0005. Presentado', 'Devolución de la fianza', 'Cerrado', 'Descolgar'])
+            ->assertDontSee('<html', false);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_si_hay_varios_pregunta_cual_y_contesta_lo_que_se_habia_preguntado(): void
+    {
+        $otra = Cliente::factory()->create(['nombre' => 'Marta Gil']);
+        Expediente::factory()->for($otra)->create(['punto' => 'Falta la firma.']);
+        $this->laIaElige('contar');
+
+        $this->escribir('¿Cómo va lo de Marta?')->assertSee('¿Cuál de ellos?')->assertSee('Marta Gil')->assertSee('Marta Rueda');
+        Http::assertNothingSent();
+
+        $this->escribir('', ['cliente' => $otra->id])->assertSee('Falta la firma.');
+    }
+
+    public function test_recuerda_de_que_cliente_se_habla(): void
+    {
+        $this->apuntar(TipoPendiente::Vista, 'Juicio por despido', '2027-02-18', '10:15');
+        $this->laIaElige('fechas');
+
+        $this->escribir('Marta Rueda');
+        $this->escribir('¿Y para cuándo tiene el juicio?')->assertSeeInOrder(['Juicio por despido', 'jueves 18 feb. 2027 a las 10:15']);
+    }
+
+    public function test_si_falta_el_cliente_lo_pide_y_despues_contesta(): void
+    {
+        $this->laIaElige('contar');
+
+        $this->escribir('¿Qué le digo?')->assertSee('¿De qué cliente?');
+        $this->escribir('Rueda')->assertSee('La demanda está presentada.')->assertDontSee('1 abierto y 1 cerrado');
+    }
+
+    public function test_a_la_ia_solo_le_llega_la_pregunta_con_los_nombres_tapados(): void
+    {
+        $this->laIaElige('buscar', ['[NOMBRE_1]', 'testigo']);
+
+        $this->escribir('¿Ha confirmado Soto que va al juicio de marta rueda? Su móvil es 611 222 333')
+            ->assertSee('El testigo, Julián Soto, no ha confirmado.')->assertSee('Solo para ti');
+
+        Http::assertSent(function (Request $peticion) {
+            foreach (['Soto', 'marta', 'rueda', 'Marta', '611', 'demanda está presentada', 'Lomar'] as $dato) {
+                $this->assertStringNotContainsString($dato, $peticion->body());
+            }
+
+            return str_contains($peticion['messages'][1]['content'], 'que va al juicio de [CLIENTE_1]?');
+        });
+    }
+
+    public function test_busca_en_las_notas_con_las_palabras_que_propone_la_ia(): void
+    {
+        $this->laIaElige('buscar', ['cobrar', 'pagar', 'provisión']);
+
+        $this->escribir('¿Me debe dinero Marta?')->assertSee('Queda por cobrar la segunda provisión de fondos.')->assertDontSee('Julián Soto');
+    }
+
+    public function test_si_no_hay_nada_escrito_lo_dice(): void
+    {
+        $this->laIaElige('buscar', ['perito']);
+
+        $this->escribir('¿Ha venido el perito de Marta?')->assertSee('No hay nada escrito sobre eso en las fichas de Marta Rueda.');
+    }
+
+    public function test_no_da_opiniones(): void
+    {
+        $this->laIaElige('ninguna');
+
+        $this->escribir('¿Va a ganar Marta?')->assertSee('Eso no te lo puedo decir.');
+    }
+
+    #[DataProvider('preguntasSinIa')]
+    public function test_sin_ia_se_apana_con_las_palabras_clave(string $pregunta, string $respuesta): void
+    {
+        $this->apuntar(TipoPendiente::Vista, 'Juicio por despido', '2027-02-18');
+        $this->apuntar(TipoPendiente::Pedir, 'Las nóminas');
+        $this->apuntar(TipoPendiente::Plazo, 'Proponer prueba', '2027-01-20');
+        config(['services.groq.key' => 'clave-de-prueba']);
+        Http::fake(['api.groq.com/*' => Http::response(status: 429)]);
+
+        $this->escribir($pregunta)->assertSee($respuesta);
+    }
+
+    public static function preguntasSinIa(): array
+    {
+        return [
+            ['¿Cuándo es la vista de Marta?', 'Juicio por despido'],
+            ['¿Qué papeles tiene que traer Marta?', 'Las nóminas'],
+            ['¿Qué plazos tiene Marta?', 'Proponer prueba'],
+            ['¿Cuál es el teléfono de Marta?', '600 000 014'],
+            ['¿Cómo va lo de Marta?', 'La demanda está presentada.'],
+            ['¿Marta tiene algo cerrado?', 'Marta Rueda tiene un expediente cerrado.'],
+            ['¿Sabes algo de la provisión de Marta?', 'Queda por cobrar la segunda provisión'],
+        ];
+    }
+
+    public function test_los_botones_contestan_sin_usar_la_ia(): void
+    {
+        $this->escribir('Marta');
+        $this->escribir('', ['opcion' => '¿Qué puedo contarle?'])->assertSee('La demanda está presentada.');
+        $this->escribir('', ['opcion' => '¿Cuándo es el juicio?'])->assertSee('No hay ningún juicio ni vista con fecha en las fichas de Marta Rueda.');
+        Http::assertNothingSent();
+    }
+
+    public function test_avisa_si_hay_una_notificacion_sin_revisar(): void
+    {
+        $this->subirCitacion();
+
+        $this->escribir('Marta')->assertSee('Citación a juicio está sin revisar. Puede que esto haya cambiado.');
+        $this->escribir('', ['opcion' => '¿Qué hay sin revisar?'])->assertSee('Nadie ha revisado todavía:');
+    }
+
+    public function test_dice_lo_que_vence_pronto_en_todo_el_despacho(): void
+    {
+        $this->apuntar(TipoPendiente::Plazo, 'Contestar al recurso', '2026-12-30');
+        $this->apuntar(TipoPendiente::Plazo, 'Muy lejos', '2027-03-01');
+
+        $this->escribir('', ['opcion' => '¿Qué vence pronto?'])->assertSeeInOrder(['Contestar al recurso', 'miércoles 30 dic. 2026', 'Marta Rueda'])->assertDontSee('Muy lejos');
+    }
+
+    public function test_cuenta_los_expedientes_del_despacho(): void
+    {
+        $this->laIaElige('expedientes', estado: 'abiertos');
+
+        $this->escribir('¿Cuántos expedientes abiertos tenemos?')->assertSee('Hay un expediente abierto.')->assertSee('Marta Rueda: Despido');
+    }
+
+    public function test_encuentra_un_expediente_por_su_numero(): void
+    {
+        $this->escribir('2026/0005')->assertSee('La demanda está presentada.');
+    }
+
+    public function test_ensena_el_historial_y_marca_lo_que_es_solo_para_el_abogado(): void
+    {
+        $this->despido->anotaciones()->create(['tipo' => TipoAnotacion::Llamada, 'texto' => 'Está nerviosa.', 'fecha' => now(), 'para_cliente' => false]);
+
+        $this->escribir('Marta');
+        $this->escribir('', ['opcion' => '¿Qué es lo último?'])->assertSeeInOrder(['Lo último:', 'Está nerviosa.', 'Llamada del 28 dic. 2026', 'Solo para ti']);
+    }
+
+    #[TestWith(['¿Faltan tres días?', 0])]
+    #[TestWith(['¿Qué plazo tiene Tres Olmos?', 1])]
+    #[TestWith(['¿Y el bar Olmos?', 1])]
+    #[TestWith(['Bar', 1])]
+    #[TestWith(['Marte Ruedas', 0])]
+    public function test_una_palabra_corriente_no_senala_a_un_cliente(string $texto, int $cuantos): void
+    {
+        Cliente::factory()->create(['nombre' => 'Bar Tres Olmos, S. L.']);
+
+        $this->assertCount($cuantos, ClienteEnTexto::de($texto)->clientes);
+    }
+
+    public function test_un_nombre_desconocido_no_llega_a_la_ia(): void
+    {
+        config(['services.groq.key' => 'clave-de-prueba']);
+        Http::fake();
+
+        $this->escribir('Pepito Pérez')->assertSee('No encuentro a ningún cliente con ese nombre.');
+        Http::assertNothingSent();
+    }
+
+    public function test_la_conversacion_sigue_al_volver_y_se_puede_empezar_de_nuevo(): void
+    {
+        $this->escribir('Marta');
+        $this->get('/asistente')->assertOk()->assertSee('<html', false)->assertSee('1 abierto y 1 cerrado');
+
+        $this->delete('/asistente')->assertRedirect('/asistente');
+        $this->get('/asistente')->assertDontSee('1 abierto y 1 cerrado')->assertSee('Escribe el nombre de un cliente');
+    }
+
+    public function test_sin_javascript_tambien_funciona(): void
+    {
+        $this->post('/asistente', ['mensaje' => 'Marta'])->assertRedirect('/asistente');
+        $this->post('/asistente', ['mensaje' => ''])->assertRedirect('/asistente');
+        $this->assertCount(1, session('charla.mensajes'));
+    }
+
+    public function test_el_icono_sale_en_todas_las_pantallas_y_sin_entrar_no_se_puede_usar(): void
+    {
+        $this->get('/')->assertSee('Abrir el asistente');
+        $this->get("/expedientes/{$this->despido->id}")->assertSee('Abrir el asistente');
+
+        $this->post('/salir');
+        $this->get('/entrar')->assertDontSee('Abrir el asistente');
+        $this->post('/asistente', ['mensaje' => 'Marta'])->assertRedirect('/entrar');
+        $this->post('/asistente', ['mensaje' => 'Marta'], ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => '*/*'])->assertUnauthorized();
+    }
+}

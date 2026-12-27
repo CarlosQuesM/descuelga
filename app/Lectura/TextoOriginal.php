@@ -76,15 +76,43 @@ class TextoOriginal
      */
     public function frases(): array
     {
+        // Un título como "2. Precio y forma de pago" no tiene punto final: se separa de lo que viene detrás.
+        $texto = preg_replace('/^\d{1,2}[.)]\s+\p{Lu}[^\n]{0,60}(?<![.,;:])\n(?=\p{Lu})/mu', "$0\0", $this->conSaltos);
+
         // El punto de "D." o "S. L." no termina la frase, salvo que la línea acabe ahí.
-        $frases = preg_split('/[.;]\K\n(?=[\p{Lu}\[])|(?<!\b\p{L})[.;]\K\s+(?=[\p{Lu}\[])/u', $this->conSaltos);
+        $frases = preg_split('/\0|\n(?=\d{1,2}[.)]\s+\p{Lu})|[.;]\K\n(?=[\p{Lu}\[])|(?<!\b\p{L})[.;]\K\s+(?=[\p{Lu}\[])/u', $texto);
 
         return array_map(self::enUnaLinea(...), $frases);
     }
 
-    public function completo(): string
+    /**
+     * Un texto escrito por la IA no se puede comprobar palabra por palabra, pero sus fechas y sus horas sí.
+     */
+    public function respaldaFechas(string $texto): bool
     {
-        return $this->texto;
+        return array_diff(Fechas::completas($texto), Fechas::completas($this->texto)) === []
+            && array_diff(Fechas::diasYMeses($texto), Fechas::diasYMeses($this->texto)) === []
+            && array_diff(Fechas::horas($texto), Fechas::horas($this->texto)) === [];
+    }
+
+    /**
+     * Todas las cifras del texto (importes, plazos, artículos...) tienen que estar en el documento.
+     */
+    public function respaldaCifras(string $texto): bool
+    {
+        return array_diff(self::cifras($texto), self::cifras($this->texto)) === [];
+    }
+
+    /**
+     * "1.250,00" y "1250" son la misma cifra. El número de una marca como [CLIENTE_1] no cuenta.
+     *
+     * @return list<string>
+     */
+    private static function cifras(string $texto): array
+    {
+        preg_match_all('/\d+(?:[.,]\d+)*/', preg_replace('/\[[A-Z]+_\d+\]/', '', $texto), $halladas);
+
+        return array_map(fn (string $cifra) => ltrim(str_replace(['.', ','], '', preg_replace('/,0+$/', '', $cifra)), '0'), $halladas[0]);
     }
 
     private static function enUnaLinea(string $texto): string

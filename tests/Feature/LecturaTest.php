@@ -6,11 +6,13 @@ use App\Enums\TipoArchivo;
 use App\Enums\TipoCliente;
 use App\Lectura\LectorPdf;
 use App\Lectura\LecturaImposible;
+use App\Lectura\TextoOriginal;
 use App\Lectura\TextoProtegido;
 use App\Models\Cliente;
 use App\Models\Documento;
 use App\Models\Expediente;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class LecturaTest extends TestCase
@@ -43,6 +45,25 @@ class LecturaTest extends TestCase
 
         $this->assertStringContainsString('Citación a juicio', $texto);
         $this->assertStringContainsString('autos 412/2026', $texto);
+    }
+
+    public function test_el_pie_de_pagina_no_parte_una_frase_que_sigue_en_la_pagina_siguiente(): void
+    {
+        $texto = LectorPdf::texto(file_get_contents(database_path('seeders/documentos/contrato-reforma.pdf')));
+
+        $this->assertStringContainsString("Antes tiene que hacer fotografías del defecto y\nguardar las facturas.", $texto);
+        // El pie se queda una vez, por si lleva algún dato.
+        $this->assertSame(1, substr_count($texto, 'Documento ficticio creado para una prueba técnica.'));
+        $this->assertStringNotContainsString('Página 3', $texto);
+    }
+
+    #[TestWith(['El precio total es de 7.400,00 euros', 'El precio total es de 7.400,00 euros, IVA incluido.'])]
+    #[TestWith(['No entran en el precio la pintura del pasillo', 'No entran en el precio la pintura del pasillo, el cambio de la puerta ni cualquier trabajo en la cocina.'])]
+    public function test_a_una_frase_no_se_le_pega_el_titulo_del_apartado(string $trozo, string $frase): void
+    {
+        $original = new TextoOriginal(LectorPdf::texto(file_get_contents(database_path('seeders/documentos/contrato-reforma.pdf'))));
+
+        $this->assertSame($frase, $original->fraseDe($original->buscar($trozo)));
     }
 
     public function test_un_pdf_sin_texto_o_estropeado_se_explica(): void

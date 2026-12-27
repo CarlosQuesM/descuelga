@@ -47,6 +47,7 @@ class LecturaController extends Controller
         return view('documentos.lectura', [
             'documento' => $documento->load('expediente.cliente'),
             'lectura' => new Lectura(...$propuesta),
+            'respuestas' => PreguntaController::respuestas($request, $documento),
             'apuntados' => Pendiente::whereBelongsTo($documento)->get(),
         ]);
     }
@@ -90,7 +91,7 @@ class LecturaController extends Controller
             }
         });
 
-        $request->session()->forget("lecturas.{$documento->id}");
+        $request->session()->forget(["lecturas.{$documento->id}", "preguntas.{$documento->id}"]);
 
         return $ficha->with('aviso', 'Guardado. Ya lo verás aquí y en la pantalla de llamada.');
     }

@@ -30,7 +30,9 @@ class TextoProtegido
     /** @var array<string, string> Cada marca con el dato que esconde. */
     private array $ocultos = [];
 
-    private function __construct(private string $texto) {}
+    private string $texto = '';
+
+    private function __construct(private Expediente $expediente) {}
 
     public static function deDocumento(Documento $documento): self
     {
@@ -45,24 +47,62 @@ class TextoProtegido
 
     public static function de(string $texto, Expediente $expediente): self
     {
-        $protegido = new self($texto);
-        $cliente = $expediente->cliente;
+        $protegido = new self($expediente);
+        $protegido->texto = $texto;
+        $protegido->taparTodo();
 
-        $protegido->taparDireccion($cliente->direccion);
+        return $protegido;
+    }
 
-        foreach (self::PATRONES as $marca => $patrones) {
-            foreach ((array) $patrones as $patron) {
-                $protegido->tapar($marca, $patron);
+    /**
+     * Tapa lo que escribe el abogado con las mismas marcas que el documento, para que la IA sepa de quién habla.
+     */
+    public function taparPregunta(string $pregunta): string
+    {
+        $documento = $this->texto;
+        $this->texto = $pregunta;
+
+        // Primero lo que ya se ha tapado en el documento, de lo más largo a lo más corto.
+        $conocidos = $this->ocultos;
+        uasort($conocidos, fn (string $a, string $b) => mb_strlen($b) <=> mb_strlen($a));
+
+        foreach ($conocidos as $clave => $dato) {
+            $this->cambiar($this->patron(implode('[\s,.]+', array_map($this->sinTildes(...), $this->palabras($dato))), 'iu'), $clave);
+        }
+
+        // Y "¿ha confirmado Soto?", si en el documento está don Julián Soto.
+        foreach (preg_grep('/^\[(CLIENTE|CONTRARIO|PERSONA)_/', array_keys($this->ocultos)) as $clave) {
+            foreach ($this->palabras($this->ocultos[$clave]) as $palabra) {
+                if (mb_strlen($palabra) >= 3) {
+                    $this->cambiar($this->patronDePalabra($palabra), $clave);
+                }
             }
         }
 
-        $protegido->taparNombre('CLIENTE', $cliente->nombre);
-        $protegido->taparNombre('CONTRARIO', $expediente->contrario);
+        $this->taparTodo();
+        // "Reformas Brisa" es una marca, no dos seguidas.
+        $this->texto = preg_replace('/(\[[A-Z]+_\d+\])(?:[\s,.]*\1)+/', '$1', $this->texto);
+
+        [$pregunta, $this->texto] = [$this->texto, $documento];
+
+        return $pregunta;
+    }
+
+    private function taparTodo(): void
+    {
+        $this->taparDireccion($this->expediente->cliente->direccion);
+
+        foreach (self::PATRONES as $marca => $patrones) {
+            foreach ((array) $patrones as $patron) {
+                $this->tapar($marca, $patron);
+            }
+        }
+
+        $this->taparNombre('CLIENTE', $this->expediente->cliente->nombre);
+        $this->taparNombre('CONTRARIO', $this->expediente->contrario);
 
         $palabra = "\p{Lu}[\p{L}'’-]+";
-        $protegido->tapar('PERSONA', '/(?<!\p{L})'.self::TRATAMIENTO."\s+\K{$palabra}(?:\s+(?:(?:de|del|la|las|los|y)\s+)*{$palabra}){0,3}/u");
-
-        return $protegido;
+        $this->tapar('PERSONA', '/(?<!\p{L})'.self::TRATAMIENTO."\s+\K{$palabra}(?:\s+(?:(?:de|del|la|las|los|y)\s+)*{$palabra}){0,3}/u");
     }
 
     /**
@@ -93,9 +133,8 @@ class TextoProtegido
         $this->tapar($marca, $this->patron(implode('[\s,.]+', array_map($this->sinTildes(...), $palabras)), 'iu'));
 
         foreach ($palabras as $palabra) {
-            // Suelta, solo con mayúscula: Sol es un apellido y "el sol" no.
             if (mb_strlen($palabra) >= 3 && preg_match('/^\p{Lu}/u', $palabra)) {
-                $this->tapar($marca, $this->patron('(?=\p{Lu})(?i:'.$this->sinTildes($palabra).')', 'u'));
+                $this->tapar($marca, $this->patronDePalabra($palabra));
             }
         }
     }
@@ -119,6 +158,19 @@ class TextoProtegido
     private function patron(string $contenido, string $opciones): string
     {
         return '/(?<![\p{L}\p{N}\[])'.$contenido.'(?![\p{L}\p{N}_])/'.$opciones;
+    }
+
+    /**
+     * Una palabra suelta, solo con mayúscula: Sol es un apellido y "el sol" no.
+     */
+    private function patronDePalabra(string $palabra): string
+    {
+        return $this->patron('(?=\p{Lu})(?i:'.$this->sinTildes($palabra).')', 'u');
+    }
+
+    private function cambiar(string $patron, string $clave): void
+    {
+        $this->texto = preg_replace($patron, $clave, $this->texto);
     }
 
     /**
