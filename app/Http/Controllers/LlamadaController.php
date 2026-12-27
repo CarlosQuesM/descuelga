@@ -67,6 +67,8 @@ class LlamadaController extends Controller
             $promesa->save();
         });
 
-        return redirect()->route('expedientes.show', $expediente)->with('aviso', 'Llamada guardada en el historial.');
+        return redirect()->route('expedientes.show', $expediente)
+            ->with('aviso', 'Llamada guardada en el historial.')
+            ->with('trasLlamada', true);
     }
 }

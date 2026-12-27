@@ -21,6 +21,7 @@ class ConfirmarLecturaRequest extends FormRequest
             'pedir' => ['array'],
             'pedir.*.guardar' => ['nullable', 'boolean'],
             'pedir.*.texto' => ['exclude_without:pedir.*.guardar', 'required', 'string', 'max:500'],
+            'cambiar_estado' => ['nullable', 'boolean'],
             'cambiar_punto' => ['nullable', 'boolean'],
             'contar' => ['exclude_without:cambiar_punto', 'required', 'string', 'max:2000'],
         ];

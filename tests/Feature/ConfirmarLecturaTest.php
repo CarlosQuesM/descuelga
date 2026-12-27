@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\EstadoExpediente;
 use App\Enums\TipoArchivo;
 use App\Enums\TipoPendiente;
 use App\Models\Cliente;
@@ -97,6 +98,24 @@ class ConfirmarLecturaTest extends TestCase
 
         $this->travelTo('2027-02-12 09:00');
         $this->get('/')->assertOk()->assertSee('Juicio por despido')->assertSee('Pedir testigos');
+    }
+
+    public function test_puede_pasar_el_expediente_a_con_fecha_de_juicio(): void
+    {
+        $solo = fn (int $i) => ['fechas' => [$i => $this->todo()['fechas'][$i]], 'cambiar_estado' => '1'];
+        $lectura = session('lecturas');
+
+        // Un plazo no es una fecha de juicio.
+        $this->confirmar($solo(1));
+        $this->assertSame(EstadoExpediente::Preparacion, $this->expediente->fresh()->estado);
+
+        $this->withSession(['lecturas' => $lectura])->confirmar($solo(0));
+        $this->assertSame(EstadoExpediente::Senalado, $this->expediente->fresh()->estado);
+
+        // Y nunca hacia atrás.
+        $this->expediente->update(['estado' => EstadoExpediente::Resuelto]);
+        $this->withSession(['lecturas' => $lectura])->confirmar($solo(0));
+        $this->assertSame(EstadoExpediente::Resuelto, $this->expediente->fresh()->estado);
     }
 
     public function test_solo_guarda_lo_que_se_marca(): void

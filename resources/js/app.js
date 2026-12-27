@@ -37,6 +37,25 @@ document.querySelectorAll('input[type=file][data-maximo-kb]').forEach((campo) =>
     });
 });
 
+// Copia el enlace del cliente. Sin https el navegador no deja usar el portapapeles directamente: se copia lo seleccionado.
+document.querySelectorAll('[data-copiar]').forEach((grupo) => {
+    const campo = grupo.querySelector('input');
+    const boton = grupo.querySelector('button');
+
+    boton.addEventListener('click', async () => {
+        campo.select();
+
+        try {
+            await navigator.clipboard.writeText(campo.value);
+        } catch {
+            document.execCommand('copy');
+        }
+
+        boton.textContent = 'Copiado';
+        setTimeout(() => (boton.textContent = 'Copiar enlace'), 2000);
+    });
+});
+
 // Pantalla de llamada: el reloj y las pestañas de los asuntos.
 const llamada = document.querySelector('[data-llamada]');
 

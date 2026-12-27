@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -52,6 +53,11 @@ class Expediente extends Model
     public function anotaciones(): HasMany
     {
         return $this->hasMany(Anotacion::class)->latest('fecha')->latest('id');
+    }
+
+    public function enlace(): HasOne
+    {
+        return $this->hasOne(Enlace::class);
     }
 
     public function pendientes(): HasMany

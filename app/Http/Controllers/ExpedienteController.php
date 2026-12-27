@@ -55,7 +55,7 @@ class ExpedienteController extends Controller
         $sinHacer = $pendientes->whereNull('hecho_el');
 
         return view('expedientes.show', [
-            'expediente' => $expediente->load('cliente', 'responsable'),
+            'expediente' => $expediente->load('cliente', 'responsable', 'enlace'),
             'documentos' => $expediente->documentos()->latest('id')->get(),
             'anotaciones' => $expediente->anotaciones()->with('autor')->get(),
             'vencePronto' => $sinHacer->where('tipo', '!=', TipoPendiente::Pedir),

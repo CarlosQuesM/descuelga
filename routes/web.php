@@ -10,10 +10,14 @@ use App\Http\Controllers\InicioController;
 use App\Http\Controllers\LecturaController;
 use App\Http\Controllers\LlamadaController;
 use App\Http\Controllers\PendienteController;
+use App\Http\Controllers\ResumenController;
 use Illuminate\Support\Facades\Route;
 
 // Fuera del grupo "web": no abre sesión ni crea cookies.
 Route::get('/estado', EstadoController::class)->withoutMiddleware('web')->name('estado');
+
+// El resumen que abre el cliente con su enlace. Tampoco abre sesión ni crea cookies: solo se mira.
+Route::get('/asunto/{clave}', [ResumenController::class, 'show'])->where('clave', '[A-Za-z0-9]{40}')->withoutMiddleware('web')->name('asunto');
 
 Route::middleware('guest')->group(function () {
     // Laravel busca el nombre "login" para redirigir a quien no ha entrado.
@@ -51,6 +55,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/expedientes/{expediente}/anotaciones', [AnotacionController::class, 'store'])->name('expedientes.anotaciones');
     Route::post('/expedientes/{expediente}/pendientes', [PendienteController::class, 'store'])->name('expedientes.pendientes');
     Route::post('/expedientes/{expediente}/archivos', [DocumentoController::class, 'guardarEnExpediente'])->name('expedientes.archivos');
+    Route::get('/expedientes/{expediente}/como-cliente', [ResumenController::class, 'previa'])->name('expedientes.previa');
+    Route::post('/expedientes/{expediente}/enlace', [ResumenController::class, 'store'])->name('expedientes.enlace');
+    Route::delete('/expedientes/{expediente}/enlace', [ResumenController::class, 'destroy'])->name('expedientes.anular');
 
     Route::post('/pendientes/{pendiente}/hecho', [PendienteController::class, 'hecho'])->name('pendientes.hecho');
     Route::delete('/pendientes/{pendiente}/hecho', [PendienteController::class, 'reabrir'])->name('pendientes.reabrir');

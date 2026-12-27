@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\EstadoExpediente;
 use App\Enums\TipoPendiente;
 use App\Http\Requests\ConfirmarLecturaRequest;
 use App\Lectura\LectorConIa;
@@ -65,12 +66,21 @@ class LecturaController extends Controller
 
         // Todo o nada: que no quede el juicio apuntado y el texto para el cliente sin cambiar.
         DB::transaction(function () use ($request, $documento, $expediente, $propuesta) {
+            $hayVista = false;
+
             foreach ($request->marcadas('fechas') as $i => $dato) {
-                $this->apuntar($request, $documento, TipoPendiente::from($propuesta['fechas'][$i]['tipo']), $propuesta['fechas'][$i]['cita'], $dato);
+                $tipo = TipoPendiente::from($propuesta['fechas'][$i]['tipo']);
+                $hayVista = $hayVista || $tipo === TipoPendiente::Vista;
+                $this->apuntar($request, $documento, $tipo, $propuesta['fechas'][$i]['cita'], $dato);
             }
 
             foreach ($request->marcadas('pedir') as $i => $dato) {
                 $this->apuntar($request, $documento, TipoPendiente::Pedir, $propuesta['pedir'][$i]['cita'], ['texto' => $dato['texto']]);
+            }
+
+            // Solo hacia delante: un asunto resuelto no vuelve atrás por leer un papel antiguo.
+            if ($hayVista && $request->boolean('cambiar_estado') && $expediente->estado->posicion() < EstadoExpediente::Senalado->posicion()) {
+                $expediente->update(['estado' => EstadoExpediente::Senalado]);
             }
 
             if ($request->boolean('cambiar_punto')) {

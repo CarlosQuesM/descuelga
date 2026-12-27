@@ -1,4 +1,10 @@
 <x-app :titulo="$expediente->titulo.' '.$expediente->numero">
+    @if (session('trasLlamada'))
+        <div class="mb-6 rounded bg-white px-5 py-6 sm:px-8">
+            <x-resumen-cliente :expediente="$expediente" tras-llamada />
+        </div>
+    @endif
+
     {{-- La carpetilla: la pestaña y el borde llevan el color de la jurisdicción. --}}
     <div style="--carpeta: {{ $expediente->jurisdiccion->color() }}">
         <p class="ml-5 inline-block rounded-t-lg bg-(--carpeta) px-5 pt-2 pb-2 font-semibold">{{ $expediente->jurisdiccion->etiqueta() }} {{ $expediente->numero }}</p>
@@ -93,6 +99,11 @@
                                 @endif
                             @endforeach
                         </dl>
+                        @unless (session('trasLlamada'))
+                            <div class="mt-8">
+                                <x-resumen-cliente :expediente="$expediente" />
+                            </div>
+                        @endunless
                         <section class="mt-8">
                             <h2 class="mb-3 text-xl font-bold">Apuntar un pendiente</h2>
                             <x-nuevo-pendiente :accion="route('expedientes.pendientes', $expediente)" />

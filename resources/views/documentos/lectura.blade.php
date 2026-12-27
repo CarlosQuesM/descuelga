@@ -66,6 +66,12 @@
                 @empty
                     <p class="mt-3 text-suave">No se ha encontrado ninguna fecha pendiente.</p>
                 @endforelse
+                @if (in_array('vista', array_column($lectura->fechas, 'tipo')) && $documento->expediente->estado->posicion() < App\Enums\EstadoExpediente::Senalado->posicion())
+                    <label class="mt-4 flex items-center gap-3 font-semibold">
+                        <input type="checkbox" name="cambiar_estado" value="1" class="size-5 shrink-0 accent-petroleo" @checked($errors->any() ? old('cambiar_estado') : true)>
+                        Pasar el expediente a «Con fecha de juicio»
+                    </label>
+                @endif
             </section>
 
             @if ($lectura->contar)
