@@ -70,6 +70,15 @@ class PendientesTest extends TestCase
         $this->assertNull($pendiente->hecho_el);
     }
 
+    public function test_el_formulario_solo_sale_abierto_si_hay_un_error(): void
+    {
+        $ficha = "/expedientes/{$this->expediente->id}";
+        $this->get($ficha)->assertOk()->assertSee('Apuntar pendiente')->assertDontSee('<details open', false);
+
+        $this->from($ficha)->followingRedirects()->post("{$ficha}/pendientes", ['tipo' => 'plazo'])
+            ->assertOk()->assertSee('<details open', false)->assertSee('Falta la fecha.');
+    }
+
     public function test_los_errores_se_explican_en_espanol(): void
     {
         $this->apuntar(['tipo' => 'regalo', 'pendiente' => '', 'fecha' => '2026-02-31', 'hora' => '25:00'])

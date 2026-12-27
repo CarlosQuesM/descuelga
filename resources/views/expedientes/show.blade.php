@@ -35,8 +35,11 @@
                         @endif
                     </section>
 
-                        <section class="mt-10">
-                            <h2 class="border-b border-linea pb-2 text-xl font-bold">Vence pronto</h2>
+                    <section class="relative mt-10">
+                        <h2 class="border-b border-linea pt-1 pb-3 text-xl font-bold">Vence pronto</h2>
+                        <x-anadir texto="Apuntar pendiente" :campos="['tipo', 'pendiente', 'fecha', 'hora']">
+                            <x-nuevo-pendiente :accion="route('expedientes.pendientes', $expediente)" />
+                        </x-anadir>
                         @if ($vencePronto->isEmpty())
                             <p class="mt-3 text-suave">No hay nada con fecha.</p>
                         @else
@@ -60,8 +63,11 @@
                         </details>
                     @endif
 
-                    <section class="mt-10">
-                        <h2 class="border-b border-linea pb-2 text-xl font-bold">Archivos</h2>
+                    <section class="relative mt-10">
+                        <h2 class="border-b border-linea pt-1 pb-3 text-xl font-bold">Archivos</h2>
+                        <x-anadir texto="Subir archivo" :campos="['archivo', 'categoria', 'nombre']">
+                            <x-subir-archivo :accion="route('expedientes.archivos', $expediente)" />
+                        </x-anadir>
                         @if ($documentos->isEmpty())
                             <p class="mt-3 text-suave">Este expediente todavía no tiene archivos.</p>
                         @else
@@ -69,17 +75,19 @@
                         @endif
                     </section>
 
-                        <section class="mt-10">
-                        <h2 class="border-b border-linea pb-2 text-xl font-bold">Historial</h2>
-                            <form method="POST" action="{{ route('expedientes.anotaciones', $expediente) }}" class="space-y-3 border-b border-linea py-4">
-                            @csrf
-                            <x-campo nombre="texto" texto="Nueva nota" filas="3" maxlength="5000" obligatorio />
-                            <label class="flex items-center gap-2">
-                                <input type="checkbox" name="para_cliente" value="1" @checked(old('para_cliente'))>
-                                Se le puede contar al cliente
-                            </label>
-                            <button type="submit" class="boton" data-espera="Guardando…">Guardar nota</button>
-                        </form>
+                    <section class="relative mt-10">
+                        <h2 class="border-b border-linea pt-1 pb-3 text-xl font-bold">Historial</h2>
+                        <x-anadir texto="Añadir nota" :campos="['texto']">
+                            <form method="POST" action="{{ route('expedientes.anotaciones', $expediente) }}" class="space-y-3">
+                                @csrf
+                                <x-campo nombre="texto" texto="Nueva nota" filas="3" maxlength="5000" obligatorio />
+                                <label class="flex items-center gap-2">
+                                    <input type="checkbox" name="para_cliente" value="1" @checked(old('para_cliente'))>
+                                    Se le puede contar al cliente
+                                </label>
+                                <button type="submit" class="boton" data-espera="Guardando…">Guardar nota</button>
+                            </form>
+                        </x-anadir>
                         @if ($anotaciones->isEmpty())
                             <p class="mt-3 text-suave">Todavía no hay nada apuntado.</p>
                         @else
@@ -104,14 +112,6 @@
                                 <x-resumen-cliente :expediente="$expediente" />
                             </div>
                         @endunless
-                        <section class="mt-8">
-                            <h2 class="mb-3 text-xl font-bold">Apuntar un pendiente</h2>
-                            <x-nuevo-pendiente :accion="route('expedientes.pendientes', $expediente)" />
-                        </section>
-                        <section class="mt-8">
-                            <h2 class="mb-3 text-xl font-bold">Subir un archivo</h2>
-                            <x-subir-archivo :accion="route('expedientes.archivos', $expediente)" />
-                        </section>
                     </div>
                 </div>
             </div>

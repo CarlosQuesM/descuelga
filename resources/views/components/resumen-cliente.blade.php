@@ -6,7 +6,7 @@
 @endphp
 <section id="resumen">
     <h2 class="text-xl font-bold">{{ $trasLlamada ? '¿Le mandas el resumen por escrito?' : 'Resumen para el cliente' }}</h2>
-    <p class="mt-2 text-suave">Verá en qué punto está, sus citas con el tribunal, lo que tiene que traer y «Puedes contarle». No verá «Solo para ti», las notas, los plazos ni los archivos.</p>
+    <p class="mt-1 text-suave">Un enlace con lo que ya le puedes contar. Nunca lleva «Solo para ti», las notas, los plazos ni los archivos.</p>
 
     @if ($vale)
         <div class="mt-3" data-copiar>
