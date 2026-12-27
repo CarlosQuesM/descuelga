@@ -77,8 +77,8 @@ class LlamadaTest extends TestCase
         $this->assertSame(TipoPendiente::Promesa, $promesa->tipo);
         $this->assertSame('2026-12-28', $promesa->fecha->toDateString());
 
-        $this->get("/expedientes/{$this->expediente->id}")
-            ->assertSeeInOrder(['Enviarle copia de la demanda', 'Pregunta por el juicio.', 'Duró 3 min.']);
+        $this->get("/expedientes/{$this->expediente->id}")->assertSee('Enviarle copia de la demanda');
+        $this->get("/expedientes/{$this->expediente->id}?ver=historial")->assertSeeInOrder(['Pregunta por el juicio.', 'Duró 3 min.']);
     }
 
     public function test_sin_escribir_nada_tambien_queda_constancia(): void

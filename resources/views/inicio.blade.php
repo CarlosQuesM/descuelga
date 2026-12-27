@@ -5,6 +5,16 @@
     </div>
     <p class="mt-3 text-suave">Escribe dos o tres letras. Con Intro descuelgas al primero de la lista.</p>
 
+    @if ($sinRevisar->isNotEmpty())
+        <section class="mt-12">
+            <h2 class="text-2xl font-bold">Sin revisar</h2>
+            <p class="text-suave">Notificaciones que nadie ha mirado todavía. Pueden llevar un plazo.</p>
+            <div class="mt-4 space-y-2">
+                <x-sin-revisar :documentos="$sinRevisar" con-cliente class="rounded-md" />
+            </div>
+        </section>
+    @endif
+
     <section class="mt-12">
         <h2 class="text-2xl font-bold">Vence pronto</h2>
         <p class="text-suave">Lo atrasado y lo de los próximos 7 días, de todos los clientes.</p>

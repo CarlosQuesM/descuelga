@@ -22,8 +22,8 @@ class UsuarioDePruebaTest extends TestCase
         $this->seed();
         $this->seed();
 
-        $usuario = User::sole();
-        $this->assertSame('demo@ejemplo.test', $usuario->email);
+        $usuario = User::where('email', 'demo@ejemplo.test')->sole();
+        $this->assertSame(2, User::count()); // Y Sara Molina, que solo pone nombre a lo que se sube.
         $this->assertTrue(Hash::check('clave-de-prueba', $usuario->password));
 
         // Los datos ficticios tampoco se duplican, y sus archivos se abren.

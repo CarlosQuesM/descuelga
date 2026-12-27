@@ -44,6 +44,9 @@
                         <div class="px-5 py-7 sm:px-8 lg:row-span-2">
                             <h3 class="text-xl font-bold text-petroleo">Puedes contarle</h3>
                             <p class="mt-2 max-w-[30em] text-2xl leading-snug whitespace-pre-line sm:text-3xl sm:leading-snug">{{ $expediente->punto ?: 'Nadie ha escrito todavía en qué punto está. Dile que lo miras y le llamas.' }}</p>
+                            @foreach ($expediente->documentos->filter->estaSinRevisar() as $documento)
+                                <p class="mt-4 rounded-md bg-[#fdf3d7] px-4 py-3"><strong>Ojo:</strong> <a href="{{ route('documentos.show', $documento) }}" target="_blank" class="enlace font-semibold">{{ $documento->nombre }}</a> está sin revisar. Puede que esto haya cambiado.</p>
+                            @endforeach
 
                             @if ($expediente->pendientes->isNotEmpty())
                                 <h3 class="mt-9 border-b border-linea pb-2 text-xl font-bold">Pídele</h3>

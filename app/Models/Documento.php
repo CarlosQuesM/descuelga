@@ -7,6 +7,8 @@ use App\Enums\TipoArchivo;
 use App\Models\Concerns\Buscable;
 use App\Support\Texto;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +27,7 @@ class Documento extends Model
         return [
             'categoria' => CategoriaDocumento::class,
             'tipo' => TipoArchivo::class,
+            'revisado_el' => 'datetime',
         ];
     }
 
@@ -64,6 +67,35 @@ class Documento extends Model
 
         // PostgreSQL devuelve un flujo y SQLite, el texto directamente.
         return is_resource($contenido) ? stream_get_contents($contenido) : (string) $contenido;
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function subidoPor(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Notificaciones de un expediente que nadie ha revisado. Son las que pueden llevar un plazo.
+     */
+    #[Scope]
+    protected function sinRevisar(Builder $consulta): void
+    {
+        $consulta->where('categoria', CategoriaDocumento::Notificacion)->whereNotNull('expediente_id')->whereNull('revisado_el');
+    }
+
+    public function estaSinRevisar(): bool
+    {
+        return $this->categoria === CategoriaDocumento::Notificacion && $this->expediente_id !== null && $this->revisado_el === null;
+    }
+
+    /**
+     * Si ya estaba revisado, se conserva la primera fecha.
+     */
+    public function marcarRevisado(): void
+    {
+        $this->revisado_el ??= now();
+        $this->save();
     }
 
     /**

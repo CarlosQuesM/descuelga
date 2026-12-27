@@ -19,7 +19,7 @@ class HistorialTest extends TestCase
 
         $this->actingAs($usuario)
             ->post("/expedientes/{$expediente->id}/anotaciones", ['texto' => 'Llamar al testigo'])
-            ->assertRedirect("/expedientes/{$expediente->id}");
+            ->assertRedirect("/expedientes/{$expediente->id}?ver=historial");
 
         $nota = Anotacion::sole();
         $this->assertFalse($nota->para_cliente);

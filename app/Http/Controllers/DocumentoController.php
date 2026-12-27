@@ -40,9 +40,10 @@ class DocumentoController extends Controller
     public function guardarEnExpediente(DocumentoRequest $request, Expediente $expediente): RedirectResponse
     {
         // El cliente sale del expediente: así un archivo nunca queda en el expediente de otra persona.
-        $this->guardar($request, $expediente->cliente, $expediente);
+        $documento = $this->guardar($request, $expediente->cliente, $expediente);
 
-        return redirect()->route('expedientes.show', $expediente)->with('aviso', 'Archivo guardado.');
+        return redirect()->route('expedientes.show', [$expediente, 'ver' => 'archivos'])->with('aviso',
+            $documento->estaSinRevisar() && $documento->sePuedeLeer() ? 'Archivo guardado. ¿Quieres que la IA lo lea ahora?' : 'Archivo guardado.');
     }
 
     /**
@@ -64,6 +65,18 @@ class DocumentoController extends Controller
         ]);
     }
 
+    /**
+     * Quita el aviso de una notificación que ya se ha mirado y no tiene nada que apuntar.
+     */
+    public function revisado(Request $request, Documento $documento): RedirectResponse
+    {
+        $documento->marcarRevisado();
+        $request->session()->forget("lecturas.{$documento->id}");
+
+        return ($request->boolean('volver_a_la_ficha') ? redirect()->route('expedientes.show', $documento->expediente_id) : back())
+            ->with('aviso', "Revisado: {$documento->nombre}");
+    }
+
     public function destroy(Documento $documento): RedirectResponse
     {
         $documento->delete();
@@ -71,7 +84,7 @@ class DocumentoController extends Controller
         return back()->with('aviso', 'Archivo eliminado.');
     }
 
-    private function guardar(DocumentoRequest $request, Cliente $cliente, ?Expediente $expediente = null): void
+    private function guardar(DocumentoRequest $request, Cliente $cliente, ?Expediente $expediente = null): Documento
     {
         $archivo = $request->file('archivo');
 
@@ -83,6 +96,9 @@ class DocumentoController extends Controller
         $documento->cliente()->associate($cliente);
         $documento->expediente()->associate($expediente);
         $documento->subido_por_id = $request->user()->id;
+        $documento->revisado_el = null;
         $documento->guardarConContenido($archivo->getContent());
+
+        return $documento;
     }
 }

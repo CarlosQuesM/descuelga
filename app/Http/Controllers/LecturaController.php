@@ -78,6 +78,8 @@ class LecturaController extends Controller
                 $this->apuntar($request, $documento, TipoPendiente::Pedir, $propuesta['pedir'][$i]['cita'], ['texto' => $dato['texto']]);
             }
 
+            $documento->marcarRevisado();
+
             // Solo hacia delante: un asunto resuelto no vuelve atrás por leer un papel antiguo.
             if ($hayVista && $request->boolean('cambiar_estado') && $expediente->estado->posicion() < EstadoExpediente::Senalado->posicion()) {
                 $expediente->update(['estado' => EstadoExpediente::Senalado]);

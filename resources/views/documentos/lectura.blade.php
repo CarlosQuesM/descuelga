@@ -116,6 +116,13 @@
         </form>
 
         <div class="lg:sticky lg:top-6">
+            @if ($documento->estaSinRevisar())
+                <form method="POST" action="{{ route('documentos.revisado', $documento) }}" class="mb-4">
+                    @csrf
+                    <input type="hidden" name="volver_a_la_ficha" value="1">
+                    <button type="submit" class="boton-claro">No hay nada que apuntar</button>
+                </form>
+            @endif
             {{-- En el móvil no cabe al lado: se abre aparte. --}}
             <a href="{{ route('documentos.show', $documento) }}" target="_blank" class="enlace">Abrir el documento en otra pestaña</a>
             <iframe src="{{ route('documentos.show', $documento) }}#toolbar=0&navpanes=0&view=FitH" title="{{ $documento->nombre }}" loading="lazy" class="mt-3 hidden h-[80vh] w-full rounded border border-linea bg-white lg:block"></iframe>

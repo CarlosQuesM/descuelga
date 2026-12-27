@@ -19,6 +19,6 @@ class AnotacionController extends Controller
         $anotacion->autor()->associate($request->user());
         $anotacion->save();
 
-        return redirect()->route('expedientes.show', $expediente)->with('aviso', 'Nota guardada.');
+        return redirect()->route('expedientes.show', [$expediente, 'ver' => 'historial'])->with('aviso', 'Nota guardada.');
     }
 }

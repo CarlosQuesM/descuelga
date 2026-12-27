@@ -18,6 +18,7 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Clientes, expedientes, archivos, pendientes e historial ficticios. Se puede repetir: los clientes que ya existen no se tocan.
@@ -29,7 +30,9 @@ class ClientesDePruebaSeeder extends Seeder
 {
     public function run(): void
     {
-        $usuario = User::oldest('id')->first();
+        $abogado = User::oldest('id')->first();
+        // Solo pone nombre a quien sube las notificaciones: nadie sabe su contraseña, así que no puede entrar.
+        $administracion = User::firstOrCreate(['email' => 'sara.molina@ejemplo.test'], ['name' => 'Sara Molina', 'password' => Str::random(40)]);
 
         // Al revés, para que Marta quede la última en entrar y salga la primera en el inicio.
         foreach (array_reverse($this->clientes()) as $datos) {
@@ -37,7 +40,7 @@ class ClientesDePruebaSeeder extends Seeder
                 continue;
             }
 
-            DB::transaction(function () use ($datos, $usuario) {
+            DB::transaction(function () use ($datos, $abogado, $administracion) {
                 $cliente = new Cliente($datos['cliente']);
                 $cliente->created_at = $datos['desde'];
                 $cliente->save();
@@ -45,28 +48,30 @@ class ClientesDePruebaSeeder extends Seeder
                 foreach ($datos['expedientes'] as $ficha) {
                     $expediente = new Expediente($ficha['datos']);
                     $expediente->cliente()->associate($cliente);
-                    $expediente->responsable()->associate($usuario);
+                    $expediente->responsable()->associate($abogado);
                     $expediente->abrir($ficha['anio'] ?? null);
 
-                    foreach ($ficha['archivos'] ?? [] as $archivo => [$nombre, $categoria]) {
+                    foreach ($ficha['archivos'] ?? [] as $archivo => [$nombre, $categoria, $subido]) {
                         $documento = new Documento(['nombre' => $nombre, 'categoria' => $categoria]);
                         $documento->tipo = TipoArchivo::Pdf;
+                        $documento->created_at = $subido;
                         $documento->cliente()->associate($cliente);
                         $documento->expediente()->associate($expediente);
+                        $documento->subidoPor()->associate($categoria === CategoriaDocumento::Notificacion ? $administracion : $abogado);
                         $documento->guardarConContenido(file_get_contents(__DIR__."/documentos/{$archivo}.pdf"));
                     }
 
                     foreach ($ficha['pendientes'] ?? [] as [$tipo, $texto, $fecha, $hora]) {
                         $pendiente = new Pendiente(['tipo' => $tipo, 'texto' => $texto, 'fecha' => $fecha, 'hora' => $hora]);
                         $pendiente->expediente()->associate($expediente);
-                        $pendiente->autor()->associate($usuario);
+                        $pendiente->autor()->associate($abogado);
                         $pendiente->save();
                     }
 
                     foreach ($ficha['historial'] ?? [] as [$tipo, $texto, $paraCliente, $fecha, $segundos]) {
                         $anotacion = new Anotacion(['tipo' => $tipo, 'texto' => $texto, 'para_cliente' => $paraCliente, 'fecha' => $fecha, 'duracion' => $segundos]);
                         $anotacion->expediente()->associate($expediente);
-                        $anotacion->autor()->associate($usuario);
+                        $anotacion->autor()->associate($abogado);
                         $anotacion->save();
                     }
                 }
@@ -130,7 +135,7 @@ class ClientesDePruebaSeeder extends Seeder
                             'contrario' => 'Inmuebles Tejo, S. L.',
                             'punto' => 'El asunto está cerrado. Le devolvieron los 850 euros de la fianza en marzo de 2025.',
                         ],
-                        'archivos' => ['justificante-fianza' => ['Justificante de la fianza', CategoriaDocumento::Prueba]],
+                        'archivos' => ['justificante-fianza' => ['Justificante de la fianza', CategoriaDocumento::Prueba, '2025-03-14 12:00']],
                         'historial' => [$this->avance('La inmobiliaria devuelve la fianza. Asunto cerrado.', '2025-03-14 12:10')],
                     ],
                     [
@@ -143,10 +148,10 @@ class ClientesDePruebaSeeder extends Seeder
                         ],
                         // La citación llega la última y nadie la ha leído todavía: es la que se prueba con la IA.
                         'archivos' => [
-                            'carta-despido' => ['Carta de despido', CategoriaDocumento::Prueba],
-                            'acta-conciliacion' => ['Acta de conciliación', CategoriaDocumento::Resolucion],
-                            'demanda-despido' => ['Demanda por despido', CategoriaDocumento::Escrito],
-                            'citacion-juicio' => ['Citación a juicio', CategoriaDocumento::Notificacion],
+                            'carta-despido' => ['Carta de despido', CategoriaDocumento::Prueba, '2026-10-20 10:00'],
+                            'acta-conciliacion' => ['Acta de conciliación', CategoriaDocumento::Resolucion, '2026-11-10 13:30'],
+                            'demanda-despido' => ['Demanda por despido', CategoriaDocumento::Escrito, '2026-11-18 11:30'],
+                            'citacion-juicio' => ['Citación a juicio', CategoriaDocumento::Notificacion, today()->subWeekdays(2)->setTime(9, 40)],
                         ],
                         'pendientes' => [
                             $this->pendiente(TipoPendiente::Promesa, 'Llamarla en cuanto haya fecha de juicio', 1),
@@ -175,7 +180,7 @@ class ClientesDePruebaSeeder extends Seeder
                             'punto' => "La audiencia previa es el {$audiencia}. No hace falta que venga.",
                             'notas_internas' => 'Faltan las fotos de las obras. Sin ellas, el informe del perito se queda corto.',
                         ],
-                        'archivos' => ['presupuesto-obras' => ['Presupuesto de la reforma', CategoriaDocumento::Contrato]],
+                        'archivos' => ['presupuesto-obras' => ['Presupuesto de la reforma', CategoriaDocumento::Contrato, '2026-04-08 17:15']],
                         'pendientes' => [
                             $this->pendiente(TipoPendiente::Pedir, 'Fotos de las obras'),
                             $this->pendiente(TipoPendiente::Tarea, 'Revisar el informe del perito', 5),
@@ -202,7 +207,7 @@ class ClientesDePruebaSeeder extends Seeder
                             'punto' => 'Estamos preparando la reclamación. Para presentarla solo falta el albarán firmado.',
                             'notas_internas' => 'Falta el albarán firmado. Pedirlo antes de presentar nada.',
                         ],
-                        'archivos' => ['factura-impagada' => ['Factura 2026/087', CategoriaDocumento::Prueba]],
+                        'archivos' => ['factura-impagada' => ['Factura 2026/087', CategoriaDocumento::Prueba, '2026-07-01 09:30']],
                         'pendientes' => [
                             $this->pendiente(TipoPendiente::Pedir, 'Albarán firmado'),
                             $this->pendiente(TipoPendiente::Tarea, 'Presentar la reclamación', 14),
@@ -248,7 +253,7 @@ class ClientesDePruebaSeeder extends Seeder
                             'punto' => 'La solicitud está presentada. Estamos pendientes de lo que diga el Ayuntamiento.',
                         ],
                         // Este documento da el plazo en días, sin fecha: la IA lo cuenta, pero no lo calcula.
-                        'archivos' => ['requerimiento-terraza' => ['Requerimiento del Ayuntamiento', CategoriaDocumento::Notificacion]],
+                        'archivos' => ['requerimiento-terraza' => ['Requerimiento del Ayuntamiento', CategoriaDocumento::Notificacion, today()->subWeekdays(1)->setTime(12, 5)]],
                         'pendientes' => [$this->pendiente(TipoPendiente::Tarea, 'Visitar el local y medir la terraza', 22)],
                         'historial' => [$this->avance('Solicitud de licencia presentada.', '2026-10-02 09:20')],
                     ],

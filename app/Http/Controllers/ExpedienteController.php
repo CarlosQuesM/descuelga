@@ -49,12 +49,14 @@ class ExpedienteController extends Controller
             ->with('aviso', "Expediente {$expediente->numero} abierto.");
     }
 
-    public function show(Expediente $expediente): View
+    public function show(Request $request, Expediente $expediente): View
     {
         $pendientes = $expediente->pendientes()->with('documento')->get();
         $sinHacer = $pendientes->whereNull('hecho_el');
 
         return view('expedientes.show', [
+            'ver' => in_array($request->query('ver'), ['archivos', 'historial'], true) ? $request->query('ver') : 'resumen',
+            'sinRevisar' => $expediente->documentos()->sinRevisar()->with('subidoPor')->latest('id')->get(),
             'expediente' => $expediente->load('cliente', 'responsable', 'enlace'),
             'documentos' => $expediente->documentos()->latest('id')->get(),
             'anotaciones' => $expediente->anotaciones()->with('autor')->get(),

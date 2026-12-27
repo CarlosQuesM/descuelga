@@ -26,6 +26,54 @@
                 <x-pasos :estado="$expediente->estado" class="w-full" />
             </header>
 
+            <nav aria-label="Apartados del expediente" class="flex gap-1 border-b border-linea px-3 sm:px-6">
+                @foreach (['resumen' => ['Resumen', null], 'archivos' => ['Archivos', $documentos->count()], 'historial' => ['Historial', $anotaciones->count()]] as $clave => [$texto, $cuantos])
+                    <a href="{{ route('expedientes.show', $expediente) }}{{ $clave === 'resumen' ? '' : '?ver='.$clave }}" @if ($ver === $clave) aria-current="page" @endif
+                        class="-mb-px flex items-center gap-2 border-b-4 border-transparent px-3 py-3 text-suave hover:text-tinta focus-visible:outline-3 focus-visible:outline-[#2b8fb0] aria-[current=page]:border-(--carpeta) aria-[current=page]:font-bold aria-[current=page]:text-hondo">{{ $texto }}
+                        @if ($cuantos)<span class="rounded-full bg-fondo px-2 text-sm font-semibold text-tinta">{{ $cuantos }}</span>@endif
+                    </a>
+                @endforeach
+            </nav>
+            {{-- En las tres pestañas: lo urgente no se queda detrás de una. --}}
+            <x-sin-revisar :documentos="$sinRevisar" class="border-b border-linea" />
+
+            @if ($ver === 'archivos')
+                <div class="px-5 py-7 sm:px-8">
+                    <section class="relative">
+                        <h2 class="border-b border-linea pt-1 pb-3 text-xl font-bold">Archivos</h2>
+                        <x-anadir texto="Subir archivo" :campos="['archivo', 'categoria', 'nombre']">
+                            <x-subir-archivo :accion="route('expedientes.archivos', $expediente)" />
+                        </x-anadir>
+                        @if ($documentos->isEmpty())
+                            <p class="mt-3 text-suave">Este expediente todavía no tiene archivos.</p>
+                        @else
+                            <x-documentos :documentos="$documentos" />
+                        @endif
+                    </section>
+                </div>
+            @elseif ($ver === 'historial')
+                <div class="px-5 py-7 sm:px-8">
+                    <section class="relative">
+                        <h2 class="border-b border-linea pt-1 pb-3 text-xl font-bold">Historial</h2>
+                        <x-anadir texto="Añadir nota" :campos="['texto']">
+                            <form method="POST" action="{{ route('expedientes.anotaciones', $expediente) }}" class="space-y-3">
+                                @csrf
+                                <x-campo nombre="texto" texto="Nueva nota" filas="3" maxlength="5000" obligatorio />
+                                <label class="flex items-center gap-2">
+                                    <input type="checkbox" name="para_cliente" value="1" @checked(old('para_cliente'))>
+                                    Se le puede contar al cliente
+                                </label>
+                                <button type="submit" class="boton" data-espera="Guardando…">Guardar nota</button>
+                            </form>
+                        </x-anadir>
+                        @if ($anotaciones->isEmpty())
+                            <p class="mt-3 text-suave">Todavía no hay nada apuntado.</p>
+                        @else
+                            <x-historial :anotaciones="$anotaciones" />
+                        @endif
+                    </section>
+                </div>
+            @else
             <div class="grid lg:grid-cols-[1.55fr_1fr]">
                 <div class="px-5 py-7 sm:px-8">
                     <section>
@@ -65,37 +113,7 @@
                         </details>
                     @endif
 
-                    <section class="relative mt-10">
-                        <h2 class="border-b border-linea pt-1 pb-3 text-xl font-bold">Archivos</h2>
-                        <x-anadir texto="Subir archivo" :campos="['archivo', 'categoria', 'nombre']">
-                            <x-subir-archivo :accion="route('expedientes.archivos', $expediente)" />
-                        </x-anadir>
-                        @if ($documentos->isEmpty())
-                            <p class="mt-3 text-suave">Este expediente todavía no tiene archivos.</p>
-                        @else
-                            <x-documentos :documentos="$documentos" />
-                        @endif
-                    </section>
 
-                    <section class="relative mt-10">
-                        <h2 class="border-b border-linea pt-1 pb-3 text-xl font-bold">Historial</h2>
-                        <x-anadir texto="Añadir nota" :campos="['texto']">
-                            <form method="POST" action="{{ route('expedientes.anotaciones', $expediente) }}" class="space-y-3">
-                                @csrf
-                                <x-campo nombre="texto" texto="Nueva nota" filas="3" maxlength="5000" obligatorio />
-                                <label class="flex items-center gap-2">
-                                    <input type="checkbox" name="para_cliente" value="1" @checked(old('para_cliente'))>
-                                    Se le puede contar al cliente
-                                </label>
-                                <button type="submit" class="boton" data-espera="Guardando…">Guardar nota</button>
-                            </form>
-                        </x-anadir>
-                        @if ($anotaciones->isEmpty())
-                            <p class="mt-3 text-suave">Todavía no hay nada apuntado.</p>
-                        @else
-                            <x-historial :anotaciones="$anotaciones" />
-                        @endif
-                    </section>
                 </div>
 
                 <div class="flex flex-col">
@@ -117,6 +135,7 @@
                     </div>
                 </div>
             </div>
+            @endif
         </article>
     </div>
 </x-app>

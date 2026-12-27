@@ -65,6 +65,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/archivos', [DocumentoController::class, 'index'])->name('documentos.index');
     Route::get('/archivos/{documento}', [DocumentoController::class, 'show'])->name('documentos.show');
     Route::delete('/archivos/{documento}', [DocumentoController::class, 'destroy'])->name('documentos.destroy');
+    Route::post('/archivos/{documento}/revisado', [DocumentoController::class, 'revisado'])->name('documentos.revisado');
     Route::post('/archivos/{documento}/lectura', [LecturaController::class, 'store'])->name('documentos.leer');
     Route::get('/archivos/{documento}/lectura', [LecturaController::class, 'show'])->name('documentos.lectura');
     Route::post('/archivos/{documento}/lectura/confirmar', [LecturaController::class, 'confirmar'])->name('documentos.confirmar');

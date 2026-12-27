@@ -49,7 +49,7 @@ class DocumentosTest extends TestCase
         $expediente = Expediente::factory()->create();
 
         $this->subir("/expedientes/{$expediente->id}/archivos", 'Citación a juicio.pdf', $this->pdf())
-            ->assertRedirect("/expedientes/{$expediente->id}");
+            ->assertRedirect("/expedientes/{$expediente->id}?ver=archivos")->assertSessionHas('aviso', 'Archivo guardado. ¿Quieres que la IA lo lea ahora?');
 
         $documento = Documento::sole();
         $this->assertSame($expediente->id, $documento->expediente_id);
@@ -60,7 +60,7 @@ class DocumentosTest extends TestCase
         $this->assertStringStartsWith('inline;', $respuesta->headers->get('Content-Disposition'));
 
         // Se ve tanto en el expediente como en la ficha del cliente.
-        $this->get("/expedientes/{$expediente->id}")->assertSee('Citación a juicio.pdf');
+        $this->get("/expedientes/{$expediente->id}?ver=archivos")->assertSee('Citación a juicio.pdf');
         $this->get("/clientes/{$expediente->cliente_id}")->assertSee('Citación a juicio.pdf');
     }
 
