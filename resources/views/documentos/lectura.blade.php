@@ -132,13 +132,13 @@
                         @csrf
                         <div class="mt-3 flex gap-2">
                             <input type="text" name="pregunta" maxlength="300" required autocomplete="off" aria-label="Tu pregunta" placeholder="¿Qué pasa si no va?" class="campo mt-0 flex-1">
-                            <button type="submit" class="boton" data-espera="Buscando…">Preguntar</button>
+                            <button type="submit" class="boton-claro" data-espera="Buscando…">Preguntar</button>
                         </div>
                         {{-- Para no empezar en blanco. Desaparecen con la primera pregunta. --}}
                         @unless ($respuestas)
                             <div class="mt-3 flex flex-wrap gap-2" data-ejemplos>
                                 @foreach (['¿Qué hay que hacer?', '¿Qué plazo hay?', '¿Se puede recurrir?'] as $ejemplo)
-                                    <button type="submit" name="pregunta" value="{{ $ejemplo }}" formnovalidate class="boton-claro px-3 py-1 font-normal" data-espera="Buscando…">{{ $ejemplo }}</button>
+                                    <button type="submit" name="pregunta" value="{{ $ejemplo }}" formnovalidate class="boton-fila py-1 font-normal" data-espera="Buscando…">{{ $ejemplo }}</button>
                                 @endforeach
                             </div>
                         @endunless

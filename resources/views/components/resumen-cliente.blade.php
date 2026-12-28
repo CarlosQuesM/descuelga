@@ -13,7 +13,7 @@
             <input type="text" readonly value="{{ $enlace->direccion() }}" aria-label="Enlace para el cliente" class="campo">
             <p class="mt-1 text-suave">Funciona hasta el {{ $enlace->caduca_el->translatedFormat('j \d\e F \d\e Y') }}.</p>
             <div class="mt-3 flex flex-wrap items-center gap-3">
-                <button type="button" class="boton">Copiar enlace</button>
+                <button type="button" class="{{ $trasLlamada ? 'boton' : 'boton-claro' }}">Copiar enlace</button>
                 @if ($expediente->cliente->correo)
                     <a href="mailto:{{ $expediente->cliente->correo }}?subject={{ rawurlencode('Resumen de su asunto: '.$expediente->titulo) }}&body={{ rawurlencode("Buenos días:\n\nAquí tiene el resumen de lo que hemos hablado:\n".$enlace->direccion()."\n\nEl enlace es personal. No lo comparta, por favor.") }}" class="boton-claro">Enviar por correo</a>
                 @endif
@@ -27,7 +27,7 @@
         @unless ($vale)
             <form method="POST" action="{{ route('expedientes.enlace', $expediente) }}">
                 @csrf
-                <button type="submit" class="boton" data-espera="Creando…">Crear enlace</button>
+                <button type="submit" class="{{ $trasLlamada ? 'boton' : 'boton-claro' }}" data-espera="Creando…">Crear enlace</button>
             </form>
         @endunless
         <a href="{{ route('expedientes.previa', $expediente) }}" target="_blank" class="enlace">Ver como el cliente</a>

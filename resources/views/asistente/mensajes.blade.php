@@ -64,11 +64,11 @@
     {{-- Los botones, solo en la última respuesta: los de arriba ya no vienen a cuento. --}}
     @if ($loop->last && $respuesta->opciones)
         {{-- En su propio formulario: dentro del de escribir, Intro pulsaría el primero de estos botones. --}}
-        <form method="POST" action="{{ route('asistente.store') }}" class="mt-3 flex flex-wrap gap-2">
+        <form method="POST" action="{{ route('asistente.store') }}" class="mt-3 flex flex-wrap gap-1.5">
             @csrf
             @foreach ($respuesta->opciones as $opcion)
                 <button type="submit" name="{{ isset($opcion['cliente']) ? 'cliente' : 'opcion' }}" value="{{ $opcion['cliente'] ?? $opcion['texto'] }}"
-                    class="boton-claro px-3 py-1 font-normal">{{ $opcion['texto'] }}</button>
+                    class="boton-fila px-2.5 py-1 text-[15px] font-normal">{{ $opcion['texto'] }}</button>
             @endforeach
         </form>
     @endif

@@ -1,0 +1,2 @@
+{{-- El teléfono de la marca. No es verde: el verde queda para «Descolgar». --}}
+<svg viewBox="0 0 32 32" {{ $attributes->class('shrink-0') }} aria-hidden="true"><rect width="32" height="32" rx="7" fill="#12495a" /><path transform="translate(4 4)" fill="#fff" d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.2.4 2.4.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1z" /></svg>

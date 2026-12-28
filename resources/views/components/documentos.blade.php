@@ -17,7 +17,7 @@
             @if ($documento->sePuedeLeer())
                 <form method="POST" action="{{ route('documentos.leer', $documento) }}">
                     @csrf
-                    <button type="submit" class="boton-claro" data-espera="Leyendo…" aria-label="Leer con IA {{ $documento->nombre }}">Leer con IA</button>
+                    <button type="submit" class="boton-fila" data-espera="Leyendo…" aria-label="Leer con IA {{ $documento->nombre }}">Leer con IA</button>
                 </form>
             @endif
             <form method="POST" action="{{ route('documentos.destroy', $documento) }}" data-confirmar="¿Eliminar «{{ $documento->nombre }}»? No se puede deshacer.">

@@ -8,7 +8,7 @@
         <div class="flex items-center gap-4">
             <a href="{{ route('clientes.edit', $cliente) }}" class="boton-claro">Editar ficha</a>
             @if ($expedientes->isNotEmpty())
-                <x-descolgar :cliente="$cliente" />
+                <x-descolgar :cliente="$cliente" con-texto />
             @endif
         </div>
     </div>
@@ -31,7 +31,7 @@
     <section class="mt-10">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 class="text-2xl font-bold">Expedientes</h2>
-            <a href="{{ route('expedientes.create', $cliente) }}" class="boton">Abrir expediente</a>
+            <a href="{{ route('expedientes.create', $cliente) }}" class="boton-claro">Abrir expediente</a>
         </div>
         @if ($expedientes->isEmpty())
             <p class="text-suave">Este cliente todavía no tiene expedientes.</p>

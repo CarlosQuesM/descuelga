@@ -1,35 +1,24 @@
 <x-pagina titulo="Entrar">
-    <main class="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-4 py-10">
-        <h1 class="text-3xl font-semibold text-petroleo">{{ config('app.name') }}</h1>
-        <p class="mt-1 text-suave">Entra para ver los asuntos del despacho.</p>
+    <main class="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
+        <div class="flex items-center gap-3">
+            <x-marca class="size-12" />
+            <h1 class="text-4xl font-bold text-hondo">{{ config('app.name') }}</h1>
+        </div>
+        <p class="mt-3 text-lg">Quién llama, en qué punto está su asunto y qué puedes contarle.</p>
 
-        <form method="POST" action="{{ route('entrar') }}" class="mt-8 space-y-5">
-            @csrf
-
-            <div>
-                <label for="email" class="block font-medium">Correo electrónico</label>
-                <input id="email" name="email" type="email" value="{{ old('email') }}" required autofocus autocomplete="username"
-                    @error('email') aria-invalid="true" aria-describedby="error-email" @enderror
-                    class="mt-1 w-full rounded-md border border-borde bg-white px-3 py-2.5 focus:outline-2 focus:outline-offset-1 focus:outline-petroleo">
-                @error('email')
-                    <p id="error-email" class="mt-1 text-sm text-red-700">{{ $message }}</p>
-                @enderror
+        {{-- Un cajón de carpetillas, con los colores de las jurisdicciones. --}}
+        <div class="mt-8">
+            <div aria-hidden="true" class="flex gap-1 px-4">
+                @foreach (App\Enums\Jurisdiccion::cases() as $jurisdiccion)
+                    <span class="h-4 flex-1 rounded-t-md" style="background: {{ $jurisdiccion->color() }}"></span>
+                @endforeach
             </div>
-
-            <div>
-                <label for="password" class="block font-medium">Contraseña</label>
-                <input id="password" name="password" type="password" required autocomplete="current-password"
-                    @error('password') aria-invalid="true" aria-describedby="error-password" @enderror
-                    class="mt-1 w-full rounded-md border border-borde bg-white px-3 py-2.5 focus:outline-2 focus:outline-offset-1 focus:outline-petroleo">
-                @error('password')
-                    <p id="error-password" class="mt-1 text-sm text-red-700">{{ $message }}</p>
-                @enderror
-            </div>
-
-            <button type="submit"
-                class="w-full cursor-pointer rounded-md bg-petroleo px-4 py-2.5 font-medium text-white hover:bg-hondo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-petroleo">
-                Entrar
-            </button>
-        </form>
+            <form method="POST" action="{{ route('entrar') }}" class="space-y-5 rounded-md border-t-6 border-petroleo bg-white px-5 py-7 sm:px-8">
+                @csrf
+                <x-campo nombre="email" texto="Correo electrónico" tipo="email" obligatorio autofocus autocomplete="username" />
+                <x-campo nombre="password" texto="Contraseña" tipo="password" obligatorio autocomplete="current-password" />
+                <button type="submit" class="boton w-full text-lg" data-espera="Entrando…">Entrar</button>
+            </form>
+        </div>
     </main>
 </x-pagina>

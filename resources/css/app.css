@@ -27,15 +27,39 @@
 
 @layer components {
     .campo {
-        @apply mt-1 block w-full rounded-md border border-borde bg-white px-3 py-2.5 focus:outline-3 focus:outline-offset-1 focus:outline-[#2b8fb0];
+        @apply mt-1 block w-full rounded-md border border-borde bg-white px-3 py-2.5 text-tinta focus:outline-3 focus:outline-offset-1 focus:outline-[#2b8fb0] file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-claro file:px-3 file:py-1 file:font-semibold file:text-petroleo;
     }
 
+    /* Chrome pinta de azul y con otra letra lo que rellena solo. */
+    .campo:autofill {
+        box-shadow: inset 0 0 0 100px #fff;
+        -webkit-text-fill-color: var(--color-tinta);
+    }
+
+    .campo:autofill::first-line {
+        font-family: var(--font-sans);
+        font-size: 17px;
+    }
+
+    /*
+     * Tres niveles, para que se note qué es lo principal:
+     * «boton», lo más importante de la pantalla. «boton-claro», lo que acompaña. «boton-fila», lo que se repite en cada línea.
+     */
     .boton {
         @apply inline-block cursor-pointer rounded-md bg-petroleo px-4 py-2.5 text-center font-semibold text-white hover:bg-hondo focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#2b8fb0] disabled:cursor-wait disabled:opacity-60;
     }
 
     .boton-claro {
-        @apply inline-block cursor-pointer rounded-md border border-petroleo bg-white px-4 py-2 text-center font-semibold text-petroleo hover:bg-claro focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#2b8fb0];
+        @apply inline-block cursor-pointer rounded-md border border-[#a9b9bf] bg-white px-4 py-2 text-center font-semibold text-petroleo hover:bg-claro focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#2b8fb0];
+    }
+
+    .boton-fila {
+        @apply inline-block cursor-pointer rounded-md bg-claro px-3 py-1.5 text-center font-semibold text-petroleo hover:bg-[#dbe7eb] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#2b8fb0] disabled:cursor-wait disabled:opacity-60;
+    }
+
+    /* Cuántos hay, al lado de un título. */
+    .cuenta {
+        @apply rounded-full bg-[#dbe3e6] px-2 text-sm font-semibold text-tinta;
     }
 
     .enlace {
