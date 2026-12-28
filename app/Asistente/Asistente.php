@@ -9,13 +9,14 @@ use Illuminate\Support\Str;
 /**
  * Lleva la conversación: averigua de qué cliente se habla, qué se pregunta y pide los datos.
  *
- * Con un nombre o con un botón contesta sin IA. La IA solo interviene en las preguntas escritas a mano.
+ * Con un nombre o con un botón contesta sin IA. La IA solo interviene en las preguntas escritas a mano,
+ * y nunca en los cambios.
  */
 class Asistente
 {
     private const MAXIMO_DE_OPCIONES = 6;
 
-    public function __construct(private Interprete $interprete, private Fichas $fichas) {}
+    public function __construct(private Interprete $interprete, private Fichas $fichas, private Encargos $encargos) {}
 
     /**
      * @param  ?Cliente  $actual  El cliente del que se venía hablando
@@ -26,6 +27,11 @@ class Asistente
     {
         if ($consulta = Consulta::dePregunta($mensaje)) {
             return $this->responder(new Interpretacion($consulta), $actual, $mensaje, anterior: $anterior);
+        }
+
+        // Antes que nada más: una orden lleva datos personales y no tiene que llegar a la IA.
+        if ($encargo = $this->encargos->preparar($mensaje, $actual, $anterior)) {
+            return $encargo;
         }
 
         if ($expediente = $this->expedienteEn($mensaje)) {
@@ -112,7 +118,7 @@ class Asistente
     public function saludar(?Cliente $actual = null): Contestacion
     {
         return new Contestacion(
-            'Escribe el nombre de un cliente y te digo sus expedientes. Después, pregúntame lo que necesites.',
+            'Escribe el nombre de un cliente y te digo sus expedientes. Después, pregúntame lo que necesites. También puedo preparar un cliente nuevo o un cambio de fase.',
             opciones: [['texto' => Consulta::VencePronto->pregunta()], ['texto' => Consulta::SinRevisar->pregunta()]],
             cliente: $actual?->id,
         );

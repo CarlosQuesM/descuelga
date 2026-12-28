@@ -27,14 +27,20 @@ class ClienteController extends Controller
         ])->fragmentIf($request->ajax(), 'resultados'); // Al buscar mientras se escribe, solo la lista.
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
-        return view('clientes.formulario', ['cliente' => new Cliente]);
+        // Desde «Corregir», en el asistente. Los datos vienen de la sesión para que no salgan en la dirección.
+        $dictado = $request->boolean('dictado') ? $request->session()->get('charla.propuesta.datos', []) : [];
+
+        return view('clientes.formulario', ['cliente' => new Cliente($dictado)]);
     }
 
     public function store(ClienteRequest $request): RedirectResponse
     {
         $cliente = Cliente::create($request->validated());
+
+        // Si venía del asistente, ya está hecho: que no se pueda confirmar otra vez allí.
+        $request->session()->forget('charla.propuesta');
 
         return redirect()->route('clientes.show', $cliente)->with('aviso', 'Cliente guardado.');
     }

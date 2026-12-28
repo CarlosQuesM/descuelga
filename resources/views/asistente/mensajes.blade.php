@@ -45,6 +45,22 @@
         @endif
     </div>
 
+    {{-- Un cambio preparado. Nada se guarda hasta pulsar el botón. --}}
+    @if ($loop->last && $respuesta->propuesta)
+        <form method="POST" action="{{ route('asistente.confirmar') }}" data-confirmacion class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+            @csrf
+            <input type="hidden" name="clave" value="{{ $respuesta->propuesta['clave'] }}">
+            @if ($respuesta->propuesta['boton'])
+                <button type="submit" name="decision" value="si" class="boton">{{ $respuesta->propuesta['boton'] }}</button>
+            @endif
+            @if ($respuesta->propuesta['tipo'] === 'cliente')
+                <a href="{{ route('clientes.create', ['dictado' => 1]) }}" data-corregir class="{{ $respuesta->propuesta['boton'] ? 'enlace' : 'boton' }}">Corregir</a>
+            @endif
+            <button type="submit" name="decision" value="no" class="enlace cursor-pointer rounded px-1 py-1 focus-visible:outline-3 focus-visible:outline-[#2b8fb0]">Cancelar</button>
+        </form>
+        <p class="mt-2 text-[15px] text-suave">Todavía no se ha guardado nada.</p>
+    @endif
+
     {{-- Los botones, solo en la última respuesta: los de arriba ya no vienen a cuento. --}}
     @if ($loop->last && $respuesta->opciones)
         {{-- En su propio formulario: dentro del de escribir, Intro pulsaría el primero de estos botones. --}}

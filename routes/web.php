@@ -39,6 +39,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/asistente', [AsistenteController::class, 'show'])->name('asistente.show');
     Route::post('/asistente', [AsistenteController::class, 'store'])->name('asistente.store');
+    Route::post('/asistente/confirmar', [AsistenteController::class, 'confirmar'])->name('asistente.confirmar');
     Route::delete('/asistente', [AsistenteController::class, 'destroy'])->name('asistente.destroy');
 
     Route::get('/clientes', [ClienteController::class, 'index'])->name('clientes.index');

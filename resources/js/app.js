@@ -166,8 +166,8 @@ if (asistente) {
         mensajes.scrollTop = ultimo ? ultimo.offsetTop - mensajes.offsetTop - 12 : 0;
     };
 
-    const pedir = async (opciones = {}) => {
-        const respuesta = await fetch(formulario.action, { ...opciones, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+    const pedir = async (opciones = {}, direccion = formulario.action) => {
+        const respuesta = await fetch(direccion, { ...opciones, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
 
         if (respuesta.status === 401 || respuesta.status === 419) {
             window.location.reload(); // La sesión ha caducado: a la pantalla de entrar.
@@ -178,6 +178,8 @@ if (asistente) {
             throw new Error(respuesta.status);
         }
     };
+
+    const hayAlgoEscrito = () => [...document.querySelectorAll('main input, main textarea')].some((campo) => (/checkbox|radio/.test(campo.type) ? campo.checked !== campo.defaultChecked : campo.value !== campo.defaultValue));
 
     const burbuja = (texto, clases) => {
         const parrafo = document.createElement('p');
@@ -229,21 +231,25 @@ if (asistente) {
 
         if (ocupado) return;
 
-        const datos = new FormData(evento.target, evento.submitter);
+        const enviado = evento.target;
+        const datos = new FormData(enviado, evento.submitter);
         const escrito = evento.submitter?.name ? evento.submitter.textContent.trim() : campo.value.trim();
 
-        if (!evento.target.matches('[data-empezar]')) {
+        if (!enviado.matches('[data-empezar]')) {
             if (!escrito) return;
 
             burbuja(escrito, 'mt-4 ml-auto w-fit max-w-[85%] rounded-lg bg-petroleo px-4 py-2 text-white');
-            burbuja('Buscando…', 'mt-3 text-suave');
+            burbuja(enviado.matches('[data-confirmacion]') ? 'Un momento…' : 'Buscando…', 'mt-3 text-suave');
         }
 
         campo.value = '';
         ocupado = true;
 
         try {
-            await pedir({ method: 'POST', body: datos });
+            await pedir({ method: 'POST', body: datos }, enviado.action);
+
+            // Se ha guardado un cambio: la página de detrás se queda antigua. Si hay algo a medio escribir, no se toca.
+            if (enviado.matches('[data-confirmacion]') && datos.get('decision') === 'si' && !hayAlgoEscrito()) window.location.reload();
         } catch {
             mensajes.lastElementChild.textContent = 'No he podido contestar. Prueba otra vez.';
         }
@@ -252,9 +258,9 @@ if (asistente) {
         campo.focus();
     });
 
-    // En el móvil ocupa toda la pantalla: al ir a una ficha, se aparta.
+    // En el móvil ocupa toda la pantalla: al ir a una ficha, se aparta. Al corregir un cliente, también, para no tapar el formulario.
     mensajes.addEventListener('click', (evento) => {
-        if (evento.target.closest('a') && window.innerWidth < 640) recordar(false);
+        if (evento.target.closest('a') && (window.innerWidth < 640 || evento.target.closest('[data-corregir]'))) recordar(false);
     });
 
     if (estabaAbierto() && window.innerWidth >= 640) mostrar(false);

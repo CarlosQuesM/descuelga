@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Asistente\Asistente;
 use App\Asistente\Contestacion;
+use App\Asistente\Encargos;
 use App\Models\Cliente;
 use App\Models\Expediente;
 use Illuminate\Http\RedirectResponse;
@@ -41,15 +42,34 @@ class AsistenteController extends Controller
                 ? $this->asistente->elegir($elegido, $charla['espera'])
                 : $this->asistente->contestar($escrito, $charla['cliente'] ? Cliente::find($charla['cliente']) : null, $charla['espera'], isset($charla['expediente']) ? Expediente::find($charla['expediente']) : null);
 
-            $charla['mensajes'][] = ['escrito' => $elegido->nombre ?? $escrito, 'respuesta' => get_object_vars($respuesta)];
-
-            $request->session()->put('charla', [
-                'cliente' => $respuesta->cliente ?? $charla['cliente'],
-                'expediente' => $respuesta->expediente,
-                'espera' => $respuesta->espera,
-                'mensajes' => array_slice($charla['mensajes'], -self::MAXIMO),
-            ]);
+            $this->apuntar($request, $elegido->nombre ?? $escrito, $respuesta);
         }
+
+        return $request->ajax() ? $this->conversacion($request) : redirect()->route('asistente.show');
+    }
+
+    /**
+     * Guarda o descarta el cambio que se había preparado. Lo que se guarda sale de la sesión, no del formulario.
+     */
+    public function confirmar(Request $request, Encargos $encargos): View|RedirectResponse
+    {
+        $datos = $request->validateWithBag('asistente', [
+            'clave' => ['required', 'string', 'max:40'],
+            'decision' => ['required', 'in:si,no'],
+        ]);
+
+        // Se quita al leerla: un segundo clic no lo guarda dos veces.
+        $propuesta = $request->session()->pull('charla.propuesta');
+
+        $respuesta = match (true) {
+            // La clave evita confirmar otra cosa desde una pestaña que se quedó atrás.
+            $propuesta === null || ! hash_equals($propuesta['clave'], $datos['clave']) => new Contestacion('Eso ya no se puede confirmar. Pídemelo otra vez.'),
+            $datos['decision'] === 'no' => new Contestacion('De acuerdo. No he guardado nada.'),
+            $propuesta['boton'] === null => new Contestacion('Antes hay que corregir los datos. No he guardado nada.'),
+            default => $encargos->cumplir($propuesta, $request->user()),
+        };
+
+        $this->apuntar($request, $datos['decision'] === 'no' ? 'Cancelar' : ($propuesta['boton'] ?? 'Confirmar'), $respuesta);
 
         return $request->ajax() ? $this->conversacion($request) : redirect()->route('asistente.show');
     }
@@ -59,6 +79,20 @@ class AsistenteController extends Controller
         $request->session()->forget('charla');
 
         return $request->ajax() ? $this->conversacion($request) : redirect()->route('asistente.show');
+    }
+
+    private function apuntar(Request $request, string $escrito, Contestacion $respuesta): void
+    {
+        $charla = $request->session()->get('charla', []);
+
+        $request->session()->put('charla', [
+            'cliente' => $respuesta->cliente ?? $charla['cliente'] ?? null,
+            'expediente' => $respuesta->expediente,
+            'espera' => $respuesta->espera,
+            // Con cualquier mensaje nuevo, lo que estaba sin confirmar deja de valer.
+            'propuesta' => $respuesta->propuesta,
+            'mensajes' => array_slice([...$charla['mensajes'] ?? [], ['escrito' => $escrito, 'respuesta' => get_object_vars($respuesta)]], -self::MAXIMO),
+        ]);
     }
 
     private function conversacion(Request $request): View
