@@ -58,7 +58,7 @@ enum Consulta: string
     {
         return match ($this) {
             self::Expedientes => 'qué expedientes, asuntos o casos hay, cuántos son o si están abiertos o cerrados',
-            self::Contar => 'cómo va el asunto, en qué punto está o qué se le puede decir al cliente',
+            self::Contar => 'cómo va el asunto, en qué punto o fase está o qué se le puede decir al cliente',
             self::Fechas => 'cuándo es el juicio, la vista o la audiencia',
             self::Pendientes => 'qué tareas, plazos o promesas quedan por hacer',
             self::Pedir => 'qué tiene que traer o entregar el cliente, o si falta algún papel suyo',

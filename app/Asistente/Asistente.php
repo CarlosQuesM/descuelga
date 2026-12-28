@@ -20,23 +20,29 @@ class Asistente
     /**
      * @param  ?Cliente  $actual  El cliente del que se venía hablando
      * @param  ?string  $espera  Una pregunta anterior a la que le faltaba el cliente
+     * @param  ?Expediente  $anterior  El expediente del que se venía hablando
      */
-    public function contestar(string $mensaje, ?Cliente $actual = null, ?string $espera = null): Contestacion
+    public function contestar(string $mensaje, ?Cliente $actual = null, ?string $espera = null, ?Expediente $anterior = null): Contestacion
     {
         if ($consulta = Consulta::dePregunta($mensaje)) {
-            return $this->responder(new Interpretacion($consulta), $actual, $mensaje);
+            return $this->responder(new Interpretacion($consulta), $actual, $mensaje, anterior: $anterior);
         }
 
         if ($expediente = $this->expedienteEn($mensaje)) {
             $resto = ClienteEnTexto::de(str_replace($expediente->numero, '', $mensaje));
 
-            return $resto->soloNombre
-                ? $this->fichas->responder(new Interpretacion(Consulta::Contar), $expediente->cliente, $expediente)
+            return ExpedienteEnTexto::soloLoNombra($expediente, $resto->resto)
+                ? $this->fichas->resumen($expediente->cliente, $expediente)
                 : $this->preguntar($resto, $expediente->cliente, $mensaje, $expediente);
         }
 
         $hallado = ClienteEnTexto::de($mensaje);
         $clientes = $hallado->clientes;
+
+        // Primero, los expedientes de quien se está hablando: "obras" es su asunto antes que el nombre de otro cliente.
+        if ($clientes->isEmpty() && $actual !== null && $respuesta = $this->sobreUnExpediente($hallado, $actual, $mensaje)) {
+            return $respuesta;
+        }
 
         if ($clientes->isEmpty() && $this->pareceUnNombre($mensaje)) {
             // Aún no lo ha escrito entero: "mart" son Marta y Martín.
@@ -65,7 +71,32 @@ class Asistente
             return $cliente === null ? $this->saludar($actual) : $this->elegir($cliente, $espera);
         }
 
-        return $this->preguntar($hallado, $cliente ?? $actual, $mensaje);
+        if ($cliente !== null && $respuesta = $this->sobreUnExpediente($hallado, $cliente, $mensaje)) {
+            return $respuesta;
+        }
+
+        // "¿Qué hay pendiente de Marta?" pregunta por todo lo suyo, aunque se viniera hablando de un expediente.
+        return $this->preguntar($hallado, $cliente ?? $actual, $mensaje, anterior: $cliente === null ? $anterior : null);
+    }
+
+    /**
+     * Si se nombra un expediente del cliente, se habla de ese. Si pueden ser varios, se pregunta cuál.
+     */
+    private function sobreUnExpediente(ClienteEnTexto $hallado, Cliente $cliente, string $mensaje): ?Contestacion
+    {
+        $nombrado = ExpedienteEnTexto::de($cliente->expedientes()->latest('id')->get(), $hallado->resto);
+
+        return match ($nombrado->expedientes->count()) {
+            0 => null,
+            1 => $nombrado->nadaMas
+                ? $this->fichas->resumen($cliente, $nombrado->expedientes->first())
+                : $this->preguntar($hallado, $cliente, $mensaje, $nombrado->expedientes->first()),
+            // El número va en el botón: con él ya no hay duda.
+            default => $nombrado->nadaMas
+                ? new Contestacion('¿Cuál de ellos?', opciones: $nombrado->expedientes->take(self::MAXIMO_DE_OPCIONES)
+                    ->map(fn (Expediente $expediente) => ['texto' => "{$expediente->titulo} {$expediente->numero}"])->all(), cliente: $cliente->id)
+                : null,
+        };
     }
 
     /**
@@ -87,20 +118,24 @@ class Asistente
         );
     }
 
-    private function preguntar(ClienteEnTexto $hallado, ?Cliente $cliente, string $mensaje, ?Expediente $solo = null): Contestacion
+    private function preguntar(ClienteEnTexto $hallado, ?Cliente $cliente, string $mensaje, ?Expediente $solo = null, ?Expediente $anterior = null): Contestacion
     {
         $entendido = $this->interprete->entender($hallado->tapado);
         $palabras = array_map($hallado->restaurar(...), $entendido->palabras);
 
-        return $this->responder(new Interpretacion($entendido->consulta, $entendido->estado, $palabras), $cliente, $mensaje, $solo);
+        return $this->responder(new Interpretacion($entendido->consulta, $entendido->estado, $palabras), $cliente, $mensaje, $solo, $anterior);
     }
 
-    private function responder(Interpretacion $entendido, ?Cliente $cliente, string $mensaje, ?Expediente $solo = null): Contestacion
+    /**
+     * @param  ?Expediente  $solo  El expediente que se acaba de nombrar
+     * @param  ?Expediente  $anterior  El expediente del que se venía hablando
+     */
+    private function responder(Interpretacion $entendido, ?Cliente $cliente, string $mensaje, ?Expediente $solo = null, ?Expediente $anterior = null): Contestacion
     {
         return match (true) {
-            $entendido->consulta === Consulta::Ninguna => new Contestacion('Eso no te lo puedo decir. Solo sé lo que está apuntado en las fichas.', cliente: $cliente?->id),
-            $entendido->consulta->esDeTodoElDespacho() => $this->fichas->delDespacho($entendido->consulta, $cliente),
-            $cliente !== null => $this->fichas->responder($entendido, $cliente, $solo),
+            $entendido->consulta === Consulta::Ninguna => new Contestacion('Eso no te lo puedo decir. Solo sé lo que está apuntado en las fichas.', cliente: $cliente?->id, expediente: ($solo ?? $anterior)?->id),
+            $entendido->consulta->esDeTodoElDespacho() => $this->fichas->delDespacho($entendido->consulta, $cliente, $solo ?? $anterior),
+            $cliente !== null => $this->fichas->responder($entendido, $cliente, $solo, $anterior),
             $entendido->consulta === Consulta::Expedientes => $this->fichas->expedientes($entendido),
             default => new Contestacion('¿De qué cliente? Escribe su nombre.', espera: $mensaje),
         };

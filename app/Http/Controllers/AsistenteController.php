@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Asistente\Asistente;
 use App\Asistente\Contestacion;
 use App\Models\Cliente;
+use App\Models\Expediente;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -38,12 +39,13 @@ class AsistenteController extends Controller
         if ($elegido !== null || $escrito !== '') {
             $respuesta = $elegido !== null
                 ? $this->asistente->elegir($elegido, $charla['espera'])
-                : $this->asistente->contestar($escrito, $charla['cliente'] ? Cliente::find($charla['cliente']) : null, $charla['espera']);
+                : $this->asistente->contestar($escrito, $charla['cliente'] ? Cliente::find($charla['cliente']) : null, $charla['espera'], isset($charla['expediente']) ? Expediente::find($charla['expediente']) : null);
 
             $charla['mensajes'][] = ['escrito' => $elegido->nombre ?? $escrito, 'respuesta' => get_object_vars($respuesta)];
 
             $request->session()->put('charla', [
                 'cliente' => $respuesta->cliente ?? $charla['cliente'],
+                'expediente' => $respuesta->expediente,
                 'espera' => $respuesta->espera,
                 'mensajes' => array_slice($charla['mensajes'], -self::MAXIMO),
             ]);

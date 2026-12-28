@@ -216,6 +216,97 @@ class AsistenteTest extends TestCase
         $this->escribir('2026/0005')->assertSee('La demanda está presentada.');
     }
 
+    #[TestWith(['Sobre Despido'])]
+    #[TestWith(['despido'])]
+    #[TestWith(['Háblame del despido'])]
+    #[TestWith(['¿En qué fase está el despido?'])]
+    #[TestWith(['¿Qué puedo contarle del despido?'])]
+    #[TestWith(['¿Cómo va lo de Talleres Lomar?'])]
+    #[TestWith(['El laboral'])]
+    #[TestWith(['Despido 2026/0005'])]
+    public function test_si_se_nombra_un_expediente_habla_de_ese_sin_usar_la_ia(string $escrito): void
+    {
+        $this->despido->update(['contrario' => 'Talleres Lomar, S. L.']);
+        $this->apuntar(TipoPendiente::Promesa, 'Llamarla con la fecha', '2026-12-29');
+        $this->apuntar(TipoPendiente::Pedir, 'Las nóminas');
+        $this->subirCitacion();
+        $this->escribir('Marta');
+
+        $this->escribir($escrito)
+            ->assertSeeInOrder(['«Despido» está en la fase «Presentado», la 2 de 5.', 'Puedes contarle:', 'La demanda está presentada.', 'Lo próximo: Llamarla con la fecha', 'martes 29 dic. 2026', 'Falta por pedirle:', 'Las nóminas', 'Abrir el expediente', 'Citación a juicio está sin revisar'])
+            ->assertDontSee('Asunto cerrado.')->assertDontSee('Julián Soto');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_el_expediente_se_puede_nombrar_junto_al_cliente(): void
+    {
+        $this->escribir('La fianza de Marta')->assertSee('«Devolución de la fianza» está en la fase «Cerrado», la 5 de 5.')->assertSee('Asunto cerrado.');
+        Http::assertNothingSent();
+    }
+
+    public function test_despues_se_sigue_hablando_de_ese_expediente_hasta_que_se_pide_la_lista(): void
+    {
+        $fianza = Expediente::where('titulo', 'Devolución de la fianza')->first();
+        $fianza->anotaciones()->create(['tipo' => TipoAnotacion::Nota, 'texto' => 'Devuelven la fianza.', 'fecha' => now(), 'para_cliente' => true]);
+        $this->apuntar(TipoPendiente::Plazo, 'Proponer prueba', '2027-01-20');
+
+        $this->escribir('Marta');
+        $this->escribir('la fianza');
+        $this->escribir('', ['opcion' => '¿Qué hay pendiente?'])->assertSee('No queda nada pendiente en «Devolución de la fianza».')->assertDontSee('Proponer prueba');
+        $this->escribir('', ['opcion' => '¿Qué vence pronto?']);
+        $this->escribir('', ['opcion' => '¿Qué es lo último?'])->assertSeeInOrder(['Lo último de «Devolución de la fianza»:', 'Devuelven la fianza.']);
+
+        $this->escribir('', ['opcion' => '¿Qué expedientes tiene?'])->assertSee('Marta Rueda tiene 2 expedientes');
+        $this->escribir('', ['opcion' => '¿Qué hay pendiente?'])->assertSee('Proponer prueba');
+    }
+
+    public function test_si_se_vuelve_a_nombrar_al_cliente_se_mira_todo_lo_suyo(): void
+    {
+        $this->apuntar(TipoPendiente::Plazo, 'Proponer prueba', '2027-01-20');
+        $this->laIaElige('pendientes');
+
+        $this->escribir('La fianza de Marta');
+        $this->escribir('¿Y qué queda por hacer?')->assertSee('No queda nada pendiente en «Devolución de la fianza».');
+        $this->escribir('¿Qué queda por hacer con Marta?')->assertSee('Proponer prueba');
+    }
+
+    public function test_al_cambiar_de_cliente_se_olvida_el_expediente(): void
+    {
+        $otro = Cliente::factory()->create(['nombre' => 'Andrés Palomo']);
+        Expediente::factory()->for($otro)->create(['titulo' => 'Herencia', 'punto' => 'Falta inscribir la casa.']);
+        $this->laIaElige('contar');
+
+        $this->escribir('El despido de Marta');
+        $this->escribir('¿Qué le digo hoy a Andrés Palomo?')->assertSee('Falta inscribir la casa.');
+    }
+
+    public function test_una_pregunta_concreta_se_contesta_solo_con_el_expediente_nombrado(): void
+    {
+        $this->apuntar(TipoPendiente::Plazo, 'Proponer prueba', '2027-01-20');
+        $this->laIaElige('pendientes');
+
+        $this->escribir('¿Qué queda por hacer en la fianza de Marta?')->assertSee('No queda nada pendiente en «Devolución de la fianza».')->assertDontSee('Proponer prueba');
+    }
+
+    public function test_si_dos_expedientes_se_llaman_igual_pregunta_cual(): void
+    {
+        Expediente::factory()->for($this->marta)->create(['numero' => '2026/0009', 'titulo' => 'Despido', 'punto' => 'Es el segundo.']);
+
+        $this->escribir('Marta');
+        $this->escribir('Sobre el despido')->assertSee('¿Cuál de ellos?')->assertSee('Despido 2026/0005')->assertSee('Despido 2026/0009');
+        $this->escribir('', ['opcion' => 'Despido 2026/0009'])->assertSee('Es el segundo.')->assertDontSee('La demanda está presentada.');
+        Http::assertNothingSent();
+    }
+
+    public function test_buscar_algo_suelto_mira_en_todos_los_expedientes_del_cliente(): void
+    {
+        $this->laIaElige('buscar', ['cobrar']);
+
+        $this->escribir('La fianza de Marta');
+        $this->escribir('¿Me debe dinero?')->assertSee('Queda por cobrar la segunda provisión de fondos.');
+    }
+
     public function test_ensena_el_historial_y_marca_lo_que_es_solo_para_el_abogado(): void
     {
         $this->despido->anotaciones()->create(['tipo' => TipoAnotacion::Llamada, 'texto' => 'Está nerviosa.', 'fecha' => now(), 'para_cliente' => false]);

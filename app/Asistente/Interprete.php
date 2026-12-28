@@ -22,7 +22,7 @@ class Interprete
         [Consulta::Expedientes, ['expediente', 'asunto', 'caso', 'abiert', 'cerrad']],
         [Consulta::Archivos, ['archivo', 'documento', 'papeles', 'pdf']],
         [Consulta::Historial, ['llamo', 'llamada', 'hablamos', 'historial', 'ultim', 'paso']],
-        [Consulta::Contar, ['contar', 'decirle', 'como va', 'como esta', 'situacion', 'estado']],
+        [Consulta::Contar, ['contar', 'decirle', 'como va', 'como esta', 'situacion', 'estado', 'fase']],
     ];
 
     public function __construct(private Groq $groq) {}

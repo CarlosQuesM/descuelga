@@ -29,12 +29,14 @@ class ClienteEnTexto
     /**
      * @param  Collection<int, Cliente>  $clientes  Ninguno, uno, o varios si el nombre no lo aclara
      * @param  bool  $soloNombre  No pregunta nada más
+     * @param  list<string>  $resto  Las palabras que quedan sin el nombre y sin relleno
      * @param  string  $tapado  La pregunta sin nombres, lista para la IA
      * @param  array<string, string>  $ocultos  Cada marca con lo que esconde
      */
     private function __construct(
         public Collection $clientes,
         public bool $soloNombre,
+        public array $resto,
         public string $tapado,
         private array $ocultos,
     ) {}
@@ -57,11 +59,14 @@ class ClienteEnTexto
         $clientes = array_filter($aciertos, fn (array $acierto) => count($acierto['palabras']) === $mejor);
         $delNombre = array_merge([], ...array_column($clientes, 'palabras'));
 
+        $resto = array_values(array_diff($utiles, $delNombre));
+
         [$tapado, $ocultos] = self::tapar($mensaje, array_merge([], ...array_column($aciertos, 'palabras')));
 
         return new self(
             clientes: collect(array_column($clientes, 'cliente')),
-            soloNombre: array_diff($utiles, $delNombre) === [],
+            soloNombre: $resto === [],
+            resto: $resto,
             tapado: $tapado,
             ocultos: $ocultos,
         );

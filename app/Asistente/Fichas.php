@@ -21,30 +21,80 @@ class Fichas
 
     /**
      * @param  ?Expediente  $solo  Si se ha preguntado por un expediente concreto
+     * @param  ?Expediente  $anterior  El expediente del que se venía hablando, aunque no se haya nombrado ahora
      */
-    public function responder(Interpretacion $entendido, Cliente $cliente, ?Expediente $solo = null): Contestacion
+    public function responder(Interpretacion $entendido, Cliente $cliente, ?Expediente $solo = null, ?Expediente $anterior = null): Contestacion
     {
+        // Al buscar algo suelto o pedir la lista se mira todo lo del cliente, para no decir que no hay nada si está en otro asunto.
+        $solo ??= in_array($entendido->consulta, [Consulta::Buscar, Consulta::Expedientes], true) ? null : $anterior;
+
+        if ($solo !== null && in_array($entendido->consulta, [Consulta::Contar, Consulta::Expedientes], true)) {
+            return $this->resumen($cliente, $solo);
+        }
+
+        $donde = $solo ? "«{$solo->titulo}»" : "las fichas de {$cliente->nombre}";
         $expedientes = $solo ? collect([$solo]) : $this->losDe($cliente, $entendido);
 
         [$texto, $datos] = match ($entendido->consulta) {
             Consulta::Contar => $this->contar($expedientes),
-            Consulta::Fechas => $this->pendientes($expedientes, [TipoPendiente::Vista], 'Esto es lo que hay con fecha:', "No hay ningún juicio ni vista con fecha en las fichas de {$cliente->nombre}."),
-            Consulta::Pendientes => $this->pendientes($expedientes, [TipoPendiente::Plazo, TipoPendiente::Vista, TipoPendiente::Tarea, TipoPendiente::Promesa], 'Queda por hacer:', "No queda nada pendiente con {$cliente->nombre}."),
-            Consulta::Pedir => $this->pendientes($expedientes, [TipoPendiente::Pedir], 'Tiene que traer:', "No hay nada apuntado que {$cliente->nombre} tenga que traer."),
-            Consulta::Historial => $this->historial($expedientes, $cliente),
-            Consulta::Archivos => $this->archivos($expedientes, $cliente),
+            Consulta::Fechas => $this->pendientes($expedientes, [TipoPendiente::Vista], 'Esto es lo que hay con fecha:', "No hay ningún juicio ni vista con fecha en {$donde}."),
+            Consulta::Pendientes => $this->pendientes($expedientes, [TipoPendiente::Plazo, TipoPendiente::Vista, TipoPendiente::Tarea, TipoPendiente::Promesa], 'Queda por hacer:', $solo ? "No queda nada pendiente en {$donde}." : "No queda nada pendiente con {$cliente->nombre}."),
+            Consulta::Pedir => $this->pendientes($expedientes, [TipoPendiente::Pedir], 'Tiene que traer:', "No hay nada apuntado que {$cliente->nombre} tenga que traer".($solo ? " para {$donde}." : '.')),
+            Consulta::Historial => $this->historial($expedientes, $cliente, $solo),
+            Consulta::Archivos => $this->archivos($expedientes, $cliente, $solo),
             Consulta::Contacto => $this->contacto($cliente),
-            Consulta::Buscar => $this->buscar($expedientes, $cliente, $entendido->palabras),
+            Consulta::Buscar => $this->buscar($expedientes, $donde, $entendido->palabras),
             default => [$this->cuantos($expedientes, "{$cliente->nombre} tiene", "{$cliente->nombre} no tiene ningún expediente", $entendido->estado), $this->fichas($expedientes)],
         };
 
         return new Contestacion(
             texto: $texto,
             datos: $datos,
-            ojo: in_array($entendido->consulta, [Consulta::Contacto, Consulta::Archivos], true) ? null : $this->sinRevisar($cliente),
-            opciones: $this->paraSeguir($entendido->consulta),
+            ojo: in_array($entendido->consulta, [Consulta::Contacto, Consulta::Archivos], true) ? null : $this->sinRevisar($cliente, $solo),
+            opciones: $this->paraSeguir($entendido->consulta, $solo),
             cliente: $cliente->id,
             presentar: $entendido->consulta === Consulta::Expedientes,
+            expediente: $entendido->consulta === Consulta::Expedientes ? null : ($solo ?? $anterior)?->id,
+        );
+    }
+
+    /**
+     * Un expediente en pocas líneas: en qué fase está, qué se le puede contar al cliente, lo próximo con fecha y lo que falta por pedir.
+     */
+    public function resumen(Cliente $cliente, Expediente $expediente): Contestacion
+    {
+        $sinHacer = $expediente->pendientes()->whereNull('hecho_el')->get();
+        $proximo = $sinHacer->first(fn (Pendiente $pendiente) => $pendiente->fecha !== null && $pendiente->tipo !== TipoPendiente::Pedir);
+        $porPedir = $sinHacer->where('tipo', TipoPendiente::Pedir);
+        $fases = EstadoExpediente::cases();
+        $lineas = [
+            filled($expediente->punto)
+                ? ['titulo' => "Puedes contarle:\n{$expediente->punto}", 'detalle' => null, 'url' => null]
+                : ['titulo' => 'Falta escribir qué puedes contarle', 'detalle' => null, 'url' => route('expedientes.edit', $expediente)],
+        ];
+
+        if ($proximo) {
+            $ficha = $this->ficha($proximo, $expediente, '');
+            $lineas[] = [...$ficha, 'titulo' => "Lo próximo: {$proximo->texto}", 'detalle' => rtrim($ficha['detalle'], '. '), 'url' => null];
+        }
+
+        if ($porPedir->isNotEmpty()) {
+            $lineas[] = ['titulo' => "Falta por pedirle:\n".$porPedir->pluck('texto')->implode("\n"), 'detalle' => null, 'url' => null];
+        }
+
+        $lineas[] = [
+            'titulo' => 'Abrir el expediente',
+            'detalle' => $expediente->jurisdiccion->etiqueta().' '.$expediente->numero.($expediente->contrario ? ', contra '.$expediente->contrario : ''),
+            'url' => route('expedientes.show', $expediente),
+        ];
+
+        return new Contestacion(
+            texto: "«{$expediente->titulo}» está en la fase «{$expediente->estado->etiqueta()}», la ".($expediente->estado->posicion() + 1).' de '.count($fases).'.',
+            datos: $lineas,
+            ojo: $this->sinRevisar($cliente, $expediente),
+            opciones: $this->paraSeguir(Consulta::Contar, $expediente),
+            cliente: $cliente->id,
+            expediente: $expediente->id,
         );
     }
 
@@ -61,7 +111,7 @@ class Fichas
         );
     }
 
-    public function delDespacho(Consulta $consulta, ?Cliente $cliente): Contestacion
+    public function delDespacho(Consulta $consulta, ?Cliente $cliente, ?Expediente $anterior = null): Contestacion
     {
         if ($consulta === Consulta::SinRevisar) {
             $documentos = Documento::sinRevisar()->with('cliente')->oldest()->oldest('id')->get();
@@ -71,7 +121,7 @@ class Fichas
                 $documentos->map(fn (Documento $documento) => [
                     'titulo' => $documento->nombre, 'detalle' => $documento->cliente->nombre.', '.$documento->created_at->translatedFormat('j M Y'), 'url' => route('expedientes.show', $documento->expediente_id),
                 ])->all(),
-                cliente: $cliente?->id,
+                cliente: $cliente?->id, expediente: $anterior?->id,
             );
         }
 
@@ -80,7 +130,7 @@ class Fichas
         return new Contestacion(
             $pendientes->isEmpty() ? 'No vence nada en los próximos 7 días.' : 'Lo atrasado y lo de los próximos 7 días:',
             $pendientes->map(fn (Pendiente $pendiente) => $this->ficha($pendiente, $pendiente->expediente, $pendiente->expediente->cliente->nombre))->all(),
-            cliente: $cliente?->id,
+            cliente: $cliente?->id, expediente: $anterior?->id,
         );
     }
 
@@ -179,12 +229,12 @@ class Fichas
         ];
     }
 
-    private function historial(Collection $expedientes, Cliente $cliente): array
+    private function historial(Collection $expedientes, Cliente $cliente, ?Expediente $solo): array
     {
         $anotaciones = Anotacion::whereIn('expediente_id', $expedientes->pluck('id'))->latest('fecha')->latest('id')->limit(3)->get();
 
         return [
-            $anotaciones->isEmpty() ? "El historial de {$cliente->nombre} está vacío." : 'Lo último:',
+            $anotaciones->isEmpty() ? 'El historial de '.($solo ? "«{$solo->titulo}»" : $cliente->nombre).' está vacío.' : ($solo ? "Lo último de «{$solo->titulo}»:" : 'Lo último:'),
             $anotaciones->map($this->nota(...))->all(),
         ];
     }
@@ -199,12 +249,12 @@ class Fichas
         ];
     }
 
-    private function archivos(Collection $expedientes, Cliente $cliente): array
+    private function archivos(Collection $expedientes, Cliente $cliente, ?Expediente $solo): array
     {
         $documentos = Documento::whereIn('expediente_id', $expedientes->pluck('id'))->latest()->latest('id')->limit(self::MAXIMO)->get();
 
         return [
-            $documentos->isEmpty() ? "No hay archivos en los expedientes de {$cliente->nombre}." : 'Los últimos archivos:',
+            $documentos->isEmpty() ? 'No hay archivos en '.($solo ? "«{$solo->titulo}»" : "los expedientes de {$cliente->nombre}").'.' : ($solo ? "Los últimos archivos de «{$solo->titulo}»:" : 'Los últimos archivos:'),
             $documentos->map(fn (Documento $documento) => [
                 'titulo' => $documento->nombre, 'detalle' => $documento->categoria->etiqueta().', '.$documento->created_at->translatedFormat('j M Y'), 'url' => route('documentos.show', $documento),
             ])->all(),
@@ -223,7 +273,7 @@ class Fichas
      *
      * @param  list<string>  $palabras
      */
-    private function buscar(Collection $expedientes, Cliente $cliente, array $palabras): array
+    private function buscar(Collection $expedientes, string $donde, array $palabras): array
     {
         $ids = $expedientes->pluck('id');
         $escrito = collect();
@@ -248,7 +298,7 @@ class Fichas
             ->where('aciertos', '>', 0)->sortByDesc('aciertos')->take(4)
             ->map(fn (array $dato) => collect($dato)->except('aciertos')->all())->values();
 
-        return [$escrito->isEmpty() ? "No hay nada escrito sobre eso en las fichas de {$cliente->nombre}." : 'Esto es lo que hay escrito:', $escrito->all()];
+        return [$escrito->isEmpty() ? "No hay nada escrito sobre eso en {$donde}." : 'Esto es lo que hay escrito:', $escrito->all()];
     }
 
     /**
@@ -265,9 +315,9 @@ class Fichas
     }
 
     /** @return ?array{texto: string, url: string} */
-    private function sinRevisar(Cliente $cliente): ?array
+    private function sinRevisar(Cliente $cliente, ?Expediente $solo): ?array
     {
-        $documento = Documento::sinRevisar()->whereBelongsTo($cliente)->oldest()->first();
+        $documento = Documento::sinRevisar()->whereBelongsTo($solo ?? $cliente)->oldest()->first();
 
         return $documento === null ? null : [
             'texto' => "{$documento->nombre} está sin revisar. Puede que esto haya cambiado.",
@@ -276,9 +326,12 @@ class Fichas
     }
 
     /** @return list<array{texto: string}> */
-    private function paraSeguir(Consulta $ahora): array
+    private function paraSeguir(Consulta $ahora, ?Expediente $solo): array
     {
-        return collect([Consulta::Contar, Consulta::Fechas, Consulta::Pendientes, Consulta::Pedir, Consulta::Historial])
+        // Hablando de un expediente, hace falta poder volver a la lista si el cliente tiene más.
+        $hayMas = $solo !== null && Expediente::where('cliente_id', $solo->cliente_id)->count() > 1;
+
+        return collect([Consulta::Contar, Consulta::Fechas, Consulta::Pendientes, Consulta::Pedir, Consulta::Historial, ...($hayMas ? [Consulta::Expedientes] : [])])
             ->reject(fn (Consulta $consulta) => $consulta === $ahora)
             ->map(fn (Consulta $consulta) => ['texto' => $consulta->pregunta()])->values()->all();
     }

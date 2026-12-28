@@ -12,6 +12,7 @@ readonly class Contestacion
      * @param  ?array{texto: string, url: string}  $ojo  Hay una notificación sin revisar: esto puede haber cambiado
      * @param  list<array{texto: string, cliente?: int}>  $opciones  Botones para seguir
      * @param  ?int  $cliente  El cliente del que se está hablando
+     * @param  ?int  $expediente  El expediente del que se está hablando, si se ha nombrado uno
      * @param  bool  $presentar  Enseña los botones de descolgar y ver su ficha
      * @param  ?string  $espera  La pregunta que se contestará cuando se sepa el cliente
      */
@@ -23,5 +24,6 @@ readonly class Contestacion
         public ?int $cliente = null,
         public bool $presentar = false,
         public ?string $espera = null,
+        public ?int $expediente = null,
     ) {}
 }
