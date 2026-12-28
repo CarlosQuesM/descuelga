@@ -48,6 +48,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/clientes/{cliente}', [ClienteController::class, 'show'])->name('clientes.show');
     Route::get('/clientes/{cliente}/editar', [ClienteController::class, 'edit'])->name('clientes.edit');
     Route::put('/clientes/{cliente}', [ClienteController::class, 'update'])->name('clientes.update');
+    Route::delete('/clientes/{cliente}', [ClienteController::class, 'destroy'])->name('clientes.destroy');
     Route::post('/clientes/{cliente}/archivos', [DocumentoController::class, 'guardarEnCliente'])->name('clientes.archivos');
     Route::get('/clientes/{cliente}/llamada', [LlamadaController::class, 'descolgar'])->name('clientes.llamada');
     Route::post('/clientes/{cliente}/llamada', [LlamadaController::class, 'colgar'])->name('clientes.colgar');

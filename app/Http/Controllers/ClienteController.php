@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ClienteRequest;
 use App\Models\Cliente;
 use App\Support\Texto;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ClienteController extends Controller
@@ -64,5 +66,25 @@ class ClienteController extends Controller
         $cliente->update($request->validated());
 
         return redirect()->route('clientes.show', $cliente)->with('aviso', 'Cambios guardados.');
+    }
+
+    /**
+     * Solo los que están vacíos. La base de datos también lo impide, por si alguien le abre un expediente en ese momento.
+     */
+    public function destroy(Cliente $cliente): RedirectResponse
+    {
+        $motivo = $cliente->motivoParaNoEliminar();
+
+        if ($motivo === null) {
+            try {
+                DB::transaction(fn () => $cliente->delete());
+
+                return redirect()->route('clientes.index')->with('aviso', "Cliente eliminado: {$cliente->nombre}.");
+            } catch (QueryException) {
+                $motivo = 'Alguien acaba de añadirle algo. No se ha eliminado.';
+            }
+        }
+
+        return redirect()->route('clientes.edit', $cliente)->with('problema', $motivo);
     }
 }

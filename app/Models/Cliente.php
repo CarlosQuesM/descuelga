@@ -36,6 +36,21 @@ class Cliente extends Model
         return $this->hasMany(Documento::class);
     }
 
+    /**
+     * Solo se puede eliminar un cliente vacío, creado por error. Con algo dentro se perderían plazos, papeles e historial.
+     *
+     * @return ?string Por qué no se puede, o null si está vacío
+     */
+    public function motivoParaNoEliminar(): ?string
+    {
+        $tiene = array_filter([
+            trans_choice('{0}|{1} 1 expediente|[2,*] :count expedientes', $this->expedientes()->count()),
+            trans_choice('{0}|{1} 1 archivo|[2,*] :count archivos', $this->documentos()->count()),
+        ]);
+
+        return $tiene === [] ? null : 'Tiene '.implode(' y ', $tiene).'. No se puede eliminar, para no perder su historial.';
+    }
+
     protected function textoBuscable(): string
     {
         // El nombre va primero porque esta columna también sirve para ordenar la lista sin que estorben las tildes.

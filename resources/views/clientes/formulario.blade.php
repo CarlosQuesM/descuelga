@@ -25,5 +25,22 @@
                 <a href="{{ $cliente->exists ? route('clientes.show', $cliente) : route('clientes.index') }}" class="enlace">Cancelar</a>
             </div>
         </form>
+
+        @if ($cliente->exists)
+            {{-- Fuera del formulario y discreto: es para lo creado por error. --}}
+            <section class="mt-6 text-suave">
+                @if ($motivo = $cliente->motivoParaNoEliminar())
+                    <p>{{ $motivo }}</p>
+                @else
+                    <form method="POST" action="{{ route('clientes.destroy', $cliente) }}" data-confirmar="¿Eliminar a «{{ $cliente->nombre }}»? No se puede deshacer.">
+                        @csrf
+                        @method('DELETE')
+                        <p>No tiene expedientes ni archivos.
+                            <button type="submit" class="cursor-pointer rounded px-1 py-1 text-suave underline underline-offset-3 hover:text-red-800 focus-visible:outline-3 focus-visible:outline-[#2b8fb0]">Eliminar cliente</button>
+                        </p>
+                    </form>
+                @endif
+            </section>
+        @endif
     </div>
 </x-app>

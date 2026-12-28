@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Enums\CategoriaDocumento;
+use App\Enums\TipoArchivo;
 use App\Models\Cliente;
+use App\Models\Documento;
 use App\Models\Expediente;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -154,5 +157,50 @@ class ClientesTest extends TestCase
 
         // Igual que lo pide el navegador. Con el 401, la pantalla se recarga y lleva a entrar.
         $this->get('/clientes?q=mar', ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => '*/*'])->assertUnauthorized();
+    }
+
+    public function test_un_cliente_vacio_se_puede_eliminar(): void
+    {
+        $cliente = Cliente::factory()->create(['nombre' => 'Creado por error']);
+
+        $this->get("/clientes/{$cliente->id}/editar")->assertSee('Eliminar cliente')->assertSee('data-confirmar', false);
+        $this->delete("/clientes/{$cliente->id}")->assertRedirect('/clientes')->assertSessionHas('aviso', 'Cliente eliminado: Creado por error.');
+        $this->assertModelMissing($cliente);
+    }
+
+    public function test_un_cliente_con_expedientes_o_archivos_no_se_puede_eliminar_y_dice_por_que(): void
+    {
+        $conExpedientes = Cliente::factory()->create();
+        Expediente::factory()->count(2)->for($conExpedientes)->create();
+        $conArchivo = Cliente::factory()->create();
+        $documento = new Documento(['nombre' => 'DNI', 'categoria' => CategoriaDocumento::cases()[0]]);
+        $documento->tipo = TipoArchivo::Pdf;
+        $documento->cliente()->associate($conArchivo);
+        $documento->guardarConContenido('%PDF-1.4');
+
+        foreach ([[$conExpedientes, 'Tiene 2 expedientes. No se puede eliminar'], [$conArchivo, 'Tiene 1 archivo. No se puede eliminar']] as [$cliente, $motivo]) {
+            $this->get("/clientes/{$cliente->id}/editar")->assertSee($motivo)->assertDontSee('Eliminar cliente');
+            // Aunque alguien envíe el formulario a mano.
+            $this->followingRedirects()->delete("/clientes/{$cliente->id}")->assertSee($motivo);
+            $this->assertModelExists($cliente);
+        }
+    }
+
+    public function test_si_le_abren_un_expediente_en_ese_momento_la_base_de_datos_no_deja_eliminarlo(): void
+    {
+        $cliente = Cliente::factory()->create();
+        Cliente::deleting(fn (Cliente $cliente) => Expediente::factory()->for($cliente)->create());
+
+        $this->delete("/clientes/{$cliente->id}")->assertSessionHas('problema', 'Alguien acaba de añadirle algo. No se ha eliminado.');
+        $this->assertModelExists($cliente);
+    }
+
+    public function test_sin_entrar_no_se_puede_eliminar_a_nadie(): void
+    {
+        $cliente = Cliente::factory()->create();
+        auth()->logout();
+
+        $this->delete("/clientes/{$cliente->id}")->assertRedirect('/entrar');
+        $this->assertModelExists($cliente);
     }
 }
