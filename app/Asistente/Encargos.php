@@ -98,7 +98,7 @@ class Encargos
         return new Contestacion(
             $errores === [] ? 'Voy a crear este cliente. ¿Está bien?' : 'Hay algo que corregir. '.implode(' ', $errores),
             $lineas,
-            ojo: $tocayo ? ['texto' => "Ya hay un cliente que se llama {$tocayo->nombre}. Mira si es el mismo.", 'url' => route('clientes.show', $tocayo)] : null,
+            ojo: $tocayo ? ['texto' => Texto::sinPuntoDoble("Ya hay un cliente que se llama {$tocayo->nombre}. Mira si es el mismo."), 'url' => route('clientes.show', $tocayo)] : null,
             propuesta: ['tipo' => 'cliente', 'clave' => Str::random(20), 'boton' => $errores === [] ? 'Crear cliente' : null, 'datos' => $datos],
         );
     }

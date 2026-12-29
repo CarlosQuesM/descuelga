@@ -253,4 +253,14 @@ class EncargosTest extends TestCase
         $this->post('/salir');
         $this->post('/asistente/confirmar', ['clave' => 'x', 'decision' => 'si'])->assertRedirect('/entrar');
     }
+
+    public function test_el_nombre_de_una_empresa_no_deja_dos_puntos_seguidos(): void
+    {
+        $empresa = Cliente::factory()->create(['nombre' => 'Rótulos Marea, S. L.']);
+        Expediente::factory()->for($empresa)->create(['titulo' => 'Factura impagada', 'estado' => 'preparacion']);
+
+        $this->post('/asistente', ['mensaje' => 'pasa la factura impagada de Rótulos Marea a presentado']);
+
+        $this->get('/asistente')->assertSee('de Rótulos Marea, S. L. ¿Está bien?')->assertDontSee('S. L..');
+    }
 }

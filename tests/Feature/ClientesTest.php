@@ -127,7 +127,7 @@ class ClientesTest extends TestCase
 
     public function test_una_ficha_que_no_existe_da_404(): void
     {
-        $this->get('/clientes/999')->assertNotFound();
+        $this->get('/clientes/999')->assertNotFound()->assertSee('Esta página no existe')->assertSee('Ir al inicio');
         $this->get('/clientes/99999999999999999999')->assertNotFound();
         $this->get('/clientes/abc')->assertNotFound();
     }

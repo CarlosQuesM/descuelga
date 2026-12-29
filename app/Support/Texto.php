@@ -21,4 +21,12 @@ class Texto
     {
         return str_replace(' ', '', self::normalizar($texto));
     }
+
+    /**
+     * "Rótulos Marea, S. L." al final de una frase no lleva otro punto detrás.
+     */
+    public static function sinPuntoDoble(string $texto): string
+    {
+        return preg_replace('/(?<!\.)\.\.(?!\.)/', '.', $texto);
+    }
 }

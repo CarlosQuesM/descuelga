@@ -2,11 +2,15 @@
 
 namespace App\Asistente;
 
+use App\Support\Texto;
+
 /**
  * Una respuesta del asistente, lista para enseñarla.
  */
 readonly class Contestacion
 {
+    public string $texto;
+
     /**
      * @param  list<array{titulo: string, detalle: ?string, url: ?string, etiqueta?: ?string, privado?: bool}>  $datos
      * @param  ?array{texto: string, url: string}  $ojo  Hay una notificación sin revisar: esto puede haber cambiado
@@ -19,7 +23,7 @@ readonly class Contestacion
      * @param  ?array{estado: ?string, palabras: list<string>}  $duda  Qué expedientes se han pedido, por si después se aclara de quién: "¿y en total?"
      */
     public function __construct(
-        public string $texto,
+        string $texto,
         public array $datos = [],
         public ?array $ojo = null,
         public array $opciones = [],
@@ -29,5 +33,7 @@ readonly class Contestacion
         public ?int $expediente = null,
         public ?array $propuesta = null,
         public ?array $duda = null,
-    ) {}
+    ) {
+        $this->texto = Texto::sinPuntoDoble($texto);
+    }
 }

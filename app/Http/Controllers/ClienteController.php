@@ -79,7 +79,7 @@ class ClienteController extends Controller
             try {
                 DB::transaction(fn () => $cliente->delete());
 
-                return redirect()->route('clientes.index')->with('aviso', "Cliente eliminado: {$cliente->nombre}.");
+                return redirect()->route('clientes.index')->with('aviso', Texto::sinPuntoDoble("Cliente eliminado: {$cliente->nombre}."));
             } catch (QueryException) {
                 $motivo = 'Alguien acaba de añadirle algo. No se ha eliminado.';
             }
