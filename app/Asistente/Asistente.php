@@ -25,11 +25,11 @@ class Asistente
      * @param  ?Cliente  $actual  El cliente del que se venía hablando
      * @param  ?string  $espera  Una pregunta anterior a la que le faltaba el cliente
      * @param  ?Expediente  $anterior  El expediente del que se venía hablando
-     * @param  ?array{estado: ?string, palabras: list<string>}  $duda  Lo que se había preguntado, si no se sabía si era de un cliente o de todos
+     * @param  ?array{estado: ?string, palabras: list<string>}  $duda  Qué expedientes se acaban de pedir, si el último mensaje iba de eso
      */
     public function contestar(string $mensaje, ?Cliente $actual = null, ?string $espera = null, ?Expediente $anterior = null, ?array $duda = null): Contestacion
     {
-        if ($duda !== null && $actual !== null && $respuesta = $this->aclarar($mensaje, $actual, $duda)) {
+        if ($duda !== null && $respuesta = $this->aclarar($mensaje, $actual, $duda)) {
             return $respuesta;
         }
 
@@ -119,7 +119,7 @@ class Asistente
     public function elegir(Cliente $cliente, ?string $espera = null): Contestacion
     {
         return $espera === null
-            ? $this->fichas->responder(new Interpretacion(Consulta::Expedientes), $cliente)
+            ? $this->losExpedientes(new Interpretacion(Consulta::Expedientes), $cliente)
             : $this->contestar($espera, $cliente);
     }
 
@@ -140,7 +140,7 @@ class Asistente
 
         if ($entendido->consulta === Consulta::Expedientes && $hallado->clientes->isEmpty() && $solo === null && $cliente !== null) {
             if ($this->esDeTodos($mensaje)) {
-                return $this->fichas->expedientes($entendido);
+                return $this->losExpedientes($entendido);
             }
 
             if ($this->esDudoso($mensaje)) {
@@ -158,45 +158,69 @@ class Asistente
      */
     private function preguntarDeQuien(Interpretacion $entendido, Cliente $cliente, ?Expediente $anterior): Contestacion
     {
-        return new Contestacion(
+        return $this->recordando(new Contestacion(
             "¿Solo de {$cliente->nombre} o en total?",
-            opciones: [['texto' => $this->soloDe($cliente)], ['texto' => self::EN_TOTAL]],
+            opciones: [['texto' => "De {$cliente->nombre}"], ['texto' => self::EN_TOTAL]],
             cliente: $cliente->id,
             expediente: $anterior?->id,
-            duda: ['estado' => $entendido->estado, 'palabras' => $entendido->palabras],
-        );
+        ), $entendido);
     }
 
     /**
-     * Si contesta a esa duda, se responde. Si escribe otra cosa, la duda se olvida.
+     * Lo último ha sido una pregunta sobre expedientes: "en total", "¿y en total?", "de Marta" o "¿y Andrés?" hablan de lo mismo.
+     *
+     * Ya se sabe qué se quería, así que se contesta sin IA. Si escribe otra cosa, no se hace nada aquí.
      */
-    private function aclarar(string $mensaje, Cliente $actual, array $duda): ?Contestacion
+    private function aclarar(string $mensaje, ?Cliente $actual, array $duda): ?Contestacion
     {
         $entendido = new Interpretacion(Consulta::Expedientes, $duda['estado'], $duda['palabras']);
+        $texto = Texto::normalizar($mensaje);
 
-        return match (Texto::normalizar($mensaje)) {
-            Texto::normalizar(self::EN_TOTAL) => $this->fichas->expedientes($entendido),
-            Texto::normalizar($this->soloDe($actual)) => $this->fichas->responder($entendido, $actual),
-            default => null,
-        };
+        if (preg_match('/^(?:(?:y|pues|ahora|cuantos|hay)\s+)*(?:en total|(?:(?:de|en)\s+)?(?:todos|todos los clientes|todo el despacho|el despacho)|del despacho)$/', $texto)) {
+            return $this->losExpedientes($entendido);
+        }
+
+        // Con el nombre a secas se empieza de nuevo: no es una aclaración.
+        if (preg_match('/^(?:y|de|solo|los de)\s/', $texto)) {
+            $hallado = ClienteEnTexto::de($mensaje);
+            // Si dos se llaman igual, es el que ya se tenía delante.
+            $cliente = $hallado->clientes->first(fn (Cliente $cliente) => $cliente->is($actual))
+                ?? ($hallado->clientes->count() === 1 ? $hallado->clientes->first() : null);
+
+            if ($hallado->soloNombre && $cliente !== null) {
+                return $this->losExpedientes($entendido, $cliente);
+            }
+        }
+
+        return null;
     }
 
-    private function soloDe(Cliente $cliente): string
+    /**
+     * Los de un cliente o los de todo el despacho. Recuerda qué se ha preguntado, por si después se aclara de quién.
+     */
+    private function losExpedientes(Interpretacion $entendido, ?Cliente $cliente = null): Contestacion
     {
-        return "De {$cliente->nombre}";
+        $respuesta = $cliente === null ? $this->fichas->expedientes($entendido) : $this->fichas->responder($entendido, $cliente);
+
+        return $this->recordando($respuesta, $entendido);
+    }
+
+    private function recordando(Contestacion $respuesta, Interpretacion $entendido): Contestacion
+    {
+        return new Contestacion(...[...get_object_vars($respuesta), 'duda' => ['estado' => $entendido->estado, 'palabras' => $entendido->palabras]]);
     }
 
     private function esDeTodos(string $mensaje): bool
     {
-        return preg_match('/\b(?:despacho|todos los clientes)\b/', Texto::normalizar($mensaje)) === 1;
+        $texto = Texto::normalizar($mensaje);
+
+        // "¿Cuántos tiene en total?" es del cliente.
+        return preg_match('/\b(?:despacho|todos los clientes|en total)\b/', $texto) === 1 && preg_match('/\btiene\b/', $texto) === 0;
     }
 
     private function esDudoso(string $mensaje): bool
     {
-        $texto = Texto::normalizar($mensaje);
-
-        // "¿Cuántos tiene en total?" es del cliente.
-        return preg_match('/\b(?:tenemos|llevamos|hay|en total)\b/', $texto) === 1 && preg_match('/\btiene\b/', $texto) === 0;
+        return preg_match('/\b(?:tenemos|llevamos|hay)\b/', Texto::normalizar($mensaje)) === 1;
     }
 
     /**
@@ -216,8 +240,9 @@ class Asistente
         return match (true) {
             $entendido->consulta === Consulta::Ninguna => new Contestacion('Eso no te lo puedo decir. Solo sé lo que está apuntado en las fichas.', cliente: $cliente?->id, expediente: ($solo ?? $anterior)?->id),
             $entendido->consulta->esDeTodoElDespacho() => $this->fichas->delDespacho($entendido->consulta, $cliente, $solo ?? $anterior),
+            $entendido->consulta === Consulta::Expedientes && $solo === null && $cliente !== null => $this->losExpedientes($entendido, $cliente),
             $cliente !== null => $this->fichas->responder($entendido, $cliente, $solo, $anterior),
-            $entendido->consulta === Consulta::Expedientes => $this->fichas->expedientes($entendido),
+            $entendido->consulta === Consulta::Expedientes => $this->losExpedientes($entendido),
             default => new Contestacion('¿De qué cliente? Escribe su nombre.', espera: $mensaje),
         };
     }

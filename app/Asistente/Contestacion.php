@@ -16,7 +16,7 @@ readonly class Contestacion
      * @param  bool  $presentar  Enseña los botones de descolgar y ver su ficha
      * @param  ?string  $espera  La pregunta que se contestará cuando se sepa el cliente
      * @param  ?array{tipo: string, clave: string, boton: ?string}  $propuesta  Un cambio preparado, a la espera de que alguien lo confirme
-     * @param  ?array{estado: ?string, palabras: list<string>}  $duda  Lo que se ha preguntado, si no se sabe si es de un cliente o de todos
+     * @param  ?array{estado: ?string, palabras: list<string>}  $duda  Qué expedientes se han pedido, por si después se aclara de quién: "¿y en total?"
      */
     public function __construct(
         public string $texto,

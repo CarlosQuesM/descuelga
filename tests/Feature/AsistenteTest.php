@@ -214,7 +214,6 @@ class AsistenteTest extends TestCase
     #[TestWith(['¿Cuántos expedientes abiertos tenemos?', []])]
     #[TestWith(['¿Cuántos despidos llevamos?', ['despido']])]
     #[TestWith(['¿Qué expedientes hay abiertos?', []])]
-    #[TestWith(['¿Cuántos expedientes abiertos en total?', []])]
     public function test_si_no_sabe_si_es_de_un_cliente_o_de_todos_lo_pregunta(string $pregunta, array $palabras): void
     {
         $otro = Cliente::factory()->create(['nombre' => 'Andrés Palomo']);
@@ -233,6 +232,7 @@ class AsistenteTest extends TestCase
     }
 
     #[TestWith(['¿Cuántos expedientes abiertos hay en el despacho?', 'Hay 2 expedientes abiertos.'])]
+    #[TestWith(['¿Cuántos expedientes abiertos tenemos en total?', 'Hay 2 expedientes abiertos.'])]
     #[TestWith(['¿Cuántos expedientes abiertos tiene en total?', 'Marta Rueda tiene un expediente abierto.'])]
     public function test_si_esta_claro_no_lo_pregunta(string $pregunta, string $respuesta): void
     {
@@ -241,6 +241,57 @@ class AsistenteTest extends TestCase
 
         $this->escribir('Marta');
         $this->escribir($pregunta)->assertSee($respuesta)->assertDontSee('o en total?');
+    }
+
+    /**
+     * Lo vio Carlos: después de elegir a Marta, "¿y en total?" volvía a preguntar de quién.
+     */
+    #[TestWith(['¿y en total?'])]
+    #[TestWith(['En total'])]
+    #[TestWith(['¿Y cuántos hay en total?'])]
+    #[TestWith(['y en todo el despacho'])]
+    public function test_despues_de_contestar_de_uno_se_puede_pedir_el_total_y_al_reves(string $total): void
+    {
+        $otro = Cliente::factory()->create(['nombre' => 'Andrés Palomo']);
+        Expediente::factory()->for($otro)->create(['estado' => EstadoExpediente::Preparacion]);
+        Expediente::factory()->for($otro)->create(['estado' => EstadoExpediente::Cerrado]);
+        $this->laIaElige('expedientes', [], 'abiertos');
+        $this->escribir('Marta');
+        $this->escribir('¿Cuántos expedientes abiertos tenemos?')->assertSee('o en total?');
+        $this->escribir('', ['opcion' => 'De Marta Rueda'])->assertSee('Marta Rueda tiene un expediente abierto.');
+
+        // Sigue hablando de los abiertos.
+        $this->escribir($total)->assertSee('Hay 2 expedientes abiertos.');
+        $this->escribir('¿y de Marta?')->assertSeeInOrder(['¿y de Marta?', 'Marta Rueda tiene un expediente abierto.']);
+        $this->escribir('¿Y Andrés?')->assertSee('Andrés Palomo tiene un expediente abierto.');
+
+        Http::assertSentCount(1);
+    }
+
+    #[TestWith(['Marta Rueda'])]
+    #[TestWith(['Bar Tres Olmos, S. L.'])]
+    public function test_el_boton_acierta_aunque_haya_otro_con_el_mismo_nombre(string $nombre): void
+    {
+        $this->laIaElige('expedientes', [], 'cerrados');
+        Cliente::factory()->create(['nombre' => $nombre, 'telefono' => '600 000 099']);
+        $cliente = Cliente::factory()->create(['nombre' => $nombre, 'telefono' => '600 000 098']);
+        Expediente::factory()->for($cliente)->count(2)->sequence(['estado' => EstadoExpediente::Cerrado, 'titulo' => 'El bueno'], ['estado' => EstadoExpediente::Preparacion, 'titulo' => 'Otro'])->create();
+
+        $this->escribir('', ['cliente' => $cliente->id]);
+        $this->escribir('¿Cuántos expedientes cerrados tenemos?');
+        $this->escribir('', ['opcion' => "De {$nombre}"])->assertSee("{$nombre} tiene un expediente cerrado.")->assertSee('El bueno');
+    }
+
+    public function test_el_total_tambien_sirve_si_no_hubo_duda(): void
+    {
+        Expediente::factory()->for(Cliente::factory()->create(['nombre' => 'Andrés Palomo']))->create(['estado' => EstadoExpediente::Preparacion]);
+        $this->laIaElige('expedientes', [], 'abiertos');
+        $this->escribir('Marta');
+        $this->escribir('¿Cuántos expedientes abiertos tiene?')->assertSee('Marta Rueda tiene un expediente abierto.');
+
+        $this->escribir('¿y en total?')->assertSee('Hay 2 expedientes abiertos.')->assertDontSee('o en total?');
+        // Su nombre a secas vuelve a enseñarlo todo.
+        $this->escribir('Marta')->assertSee('Marta Rueda tiene 2 expedientes: 1 abierto y 1 cerrado.');
     }
 
     public function test_si_no_contesta_a_la_duda_se_olvida(): void
