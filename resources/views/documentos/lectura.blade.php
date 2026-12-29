@@ -30,7 +30,7 @@
     @endif
 
     <div class="mt-6 grid items-start gap-6 lg:grid-cols-2">
-        <form method="POST" action="{{ route('documentos.confirmar', $documento) }}" class="rounded bg-white px-5 py-7 sm:px-8">
+        <form method="POST" action="{{ route('documentos.confirmar', $documento) }}" class="min-w-0 rounded bg-white px-5 py-7 sm:px-8">
             @csrf
             @if ($lectura->resumen)
                 <section class="mb-9">
@@ -55,11 +55,11 @@
                             <p class="font-semibold text-red-800">Ojo: ese día ya es tarde. Te propongo el anterior.</p>
                         @endif
                         <x-cita :texto="$fecha['cita']" />
-                        <div class="flex flex-wrap gap-3">
-                            <label class="flex-1 basis-40 font-semibold">Fecha
+                        <div class="flex gap-3">
+                            <label class="min-w-0 flex-[1.4] font-semibold">Fecha
                                 <input type="date" name="fechas[{{ $i }}][fecha]" value="{{ old('fechas.'.$i.'.fecha', ($fecha['antes'] ? $dia->subDay() : $dia)->toDateString()) }}" class="campo font-normal">
                             </label>
-                            <label class="flex-1 basis-32 font-semibold">Hora
+                            <label class="min-w-0 flex-1 font-semibold">Hora
                                 <input type="time" name="fechas[{{ $i }}][hora]" value="{{ old('fechas.'.$i.'.hora', $fecha['hora']) }}" class="campo font-normal">
                             </label>
                         </div>
@@ -96,14 +96,21 @@
                     @foreach ($lectura->pedir as $i => $cosa)
                         <x-propuesta :nombre="'pedir['.$i.']'" :clave="'pedir.'.$i" :texto="$cosa['texto']"
                             :apuntado="$apuntados->contains(fn ($pendiente) => $pendiente->cita === $cosa['cita'] && $pendiente->texto === $cosa['texto'])">
-                            <x-cita :texto="$cosa['cita']" />
+                            @if ($cosa['cita'] === ($lectura->pedir[$i - 1]['cita'] ?? null))
+                                <p class="text-suave">Sale de la misma frase.</p>
+                            @else
+                                <x-cita :texto="$cosa['cita']" />
+                            @endif
                         </x-propuesta>
                     @endforeach
                 </section>
             @endif
 
             @if ($lectura->fechas || $lectura->contar || $lectura->pedir)
-                <button type="submit" class="boton mt-8 w-full text-lg" data-espera="Guardando…">Guardar lo marcado</button>
+                {{-- En el ordenador, siempre a la vista: la lista puede ser larga. --}}
+                <div class="lg:sticky lg:bottom-0 lg:-mx-8 lg:border-t lg:border-linea lg:bg-white lg:px-8 lg:py-4">
+                    <button type="submit" class="boton mt-8 w-full text-lg lg:mt-0" data-espera="Guardando…">Guardar lo marcado</button>
+                </div>
             @endif
 
             @if ($lectura->enviado)
@@ -116,7 +123,7 @@
         </form>
 
         {{-- Ocupa el alto de la ventana y no se mueve: el documento siempre queda a la vista. --}}
-        <div class="lg:sticky lg:top-6 lg:flex lg:h-[calc(100vh-3rem)] lg:flex-col">
+        <div class="min-w-0 lg:sticky lg:top-6 lg:flex lg:h-[calc(100vh-3rem)] lg:flex-col">
             @if ($documento->estaSinRevisar())
                 <form method="POST" action="{{ route('documentos.revisado', $documento) }}" class="mb-4">
                     @csrf

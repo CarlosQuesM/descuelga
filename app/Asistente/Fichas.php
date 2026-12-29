@@ -331,8 +331,10 @@ class Fichas
         // Hablando de un expediente, hace falta poder volver a la lista si el cliente tiene más.
         $hayMas = $solo !== null && Expediente::where('cliente_id', $solo->cliente_id)->count() > 1;
 
-        return collect([Consulta::Contar, Consulta::Fechas, Consulta::Pendientes, Consulta::Pedir, Consulta::Historial, ...($hayMas ? [Consulta::Expedientes] : [])])
-            ->reject(fn (Consulta $consulta) => $consulta === $ahora)
+        // Tres bastan para seguir. Lo demás se puede escribir.
+        return collect([Consulta::Contar, Consulta::Fechas, Consulta::Pendientes, Consulta::Pedir, Consulta::Historial])
+            ->reject(fn (Consulta $consulta) => $consulta === $ahora)->take(3)
+            ->concat($hayMas ? [Consulta::Expedientes] : [])
             ->map(fn (Consulta $consulta) => ['texto' => $consulta->pregunta()])->values()->all();
     }
 }

@@ -118,6 +118,13 @@ class TextoProtegido
      */
     public function restaurar(string $texto): string
     {
+        foreach ($this->ocultos as $clave => $dato) {
+            // "Bar Tres Olmos, S. L." se tapa sin su último punto, que puede ser el de la frase. Si la IA no lo pone, se pone aquí.
+            if (preg_match('/\.\s?\p{Lu}$/u', $dato)) {
+                $texto = preg_replace('/'.preg_quote($clave, '/').'(?!\.)/', $clave.'.', $texto);
+            }
+        }
+
         return strtr($texto, $this->ocultos);
     }
 

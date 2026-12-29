@@ -157,6 +157,15 @@ class LecturaTest extends TestCase
         $this->assertSame($texto, $protegido->restaurar($protegido->texto()));
     }
 
+    public function test_una_empresa_no_pierde_su_ultimo_punto_si_la_ia_no_lo_pone(): void
+    {
+        $protegido = $this->proteger('Se requiere a Bar Tres Olmos, S. L. que presente el plano.', $this->expediente(['nombre' => 'Bar Tres Olmos, S. L.']));
+
+        $this->assertSame('Piden a Bar Tres Olmos, S. L. que presente el plano.', $protegido->restaurar('Piden a [CLIENTE_1] que presente el plano.'));
+        $this->assertSame('Lo presenta Bar Tres Olmos, S. L.', $protegido->restaurar('Lo presenta [CLIENTE_1].'));
+        $this->assertSame('Se requiere a Bar Tres Olmos, S. L. que presente el plano.', $protegido->restaurar($protegido->texto()));
+    }
+
     public function test_sin_datos_en_la_ficha_tambien_funciona(): void
     {
         $expediente = $this->expediente(['nif' => null, 'telefono' => null, 'correo' => null, 'direccion' => null], ['contrario' => null]);

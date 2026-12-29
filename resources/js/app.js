@@ -263,7 +263,8 @@ if (asistente) {
         if (evento.target.closest('a') && (window.innerWidth < 640 || evento.target.closest('[data-corregir]'))) recordar(false);
     });
 
-    if (estabaAbierto() && window.innerWidth >= 640) mostrar(false);
+    // Al leer un documento no se abre solo: taparía «Pregunta al documento».
+    if (estabaAbierto() && window.innerWidth >= 640 && !preguntar) mostrar(false);
 }
 
 // Buscador del inicio: enseña los clientes mientras se escribe.

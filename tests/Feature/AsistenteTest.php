@@ -211,6 +211,57 @@ class AsistenteTest extends TestCase
         $this->escribir('¿Cuántos expedientes abiertos tenemos?')->assertSee('Hay un expediente abierto.')->assertSee('Marta Rueda: Despido');
     }
 
+    #[TestWith(['¿Cuántos expedientes abiertos tenemos?', []])]
+    #[TestWith(['¿Cuántos despidos llevamos?', ['despido']])]
+    #[TestWith(['¿Qué expedientes hay abiertos?', []])]
+    #[TestWith(['¿Cuántos expedientes abiertos en total?', []])]
+    public function test_si_no_sabe_si_es_de_un_cliente_o_de_todos_lo_pregunta(string $pregunta, array $palabras): void
+    {
+        $otro = Cliente::factory()->create(['nombre' => 'Andrés Palomo']);
+        Expediente::factory()->for($otro)->create(['titulo' => 'Otro despido', 'estado' => EstadoExpediente::Preparacion]);
+        $this->laIaElige('expedientes', $palabras, 'abiertos');
+
+        foreach (['En total' => 'Hay 2 expedientes abiertos.', 'De Marta Rueda' => 'Marta Rueda tiene un expediente abierto.'] as $boton => $respuesta) {
+            $this->delete('/asistente');
+            $this->escribir('Marta');
+            $this->escribir($pregunta)->assertSee('¿Solo de Marta Rueda o en total?')->assertSee('value="De Marta Rueda"', false)->assertSee('value="En total"', false);
+            $this->escribir('', ['opcion' => $boton])->assertSee($respuesta);
+        }
+
+        // Una vez por pregunta: al pulsar el botón ya se sabe lo que se quería.
+        Http::assertSentCount(2);
+    }
+
+    #[TestWith(['¿Cuántos expedientes abiertos hay en el despacho?', 'Hay 2 expedientes abiertos.'])]
+    #[TestWith(['¿Cuántos expedientes abiertos tiene en total?', 'Marta Rueda tiene un expediente abierto.'])]
+    public function test_si_esta_claro_no_lo_pregunta(string $pregunta, string $respuesta): void
+    {
+        Expediente::factory()->for(Cliente::factory()->create(['nombre' => 'Andrés Palomo']))->create(['estado' => EstadoExpediente::Preparacion]);
+        $this->laIaElige('expedientes', [], 'abiertos');
+
+        $this->escribir('Marta');
+        $this->escribir($pregunta)->assertSee($respuesta)->assertDontSee('o en total?');
+    }
+
+    public function test_si_no_contesta_a_la_duda_se_olvida(): void
+    {
+        $this->laIaElige('expedientes', [], 'abiertos');
+        $this->escribir('Marta');
+        $this->escribir('¿Cuántos expedientes abiertos tenemos?');
+
+        $this->escribir('¿Qué puedo contarle?')->assertSee('La demanda está presentada.');
+        $this->assertNull(session('charla.duda'));
+    }
+
+    public function test_lo_pendiente_de_un_expediente_no_crea_dudas(): void
+    {
+        $this->laIaElige('pendientes');
+        $this->apuntar(TipoPendiente::Tarea, 'Llamar al testigo', '2027-01-08');
+        $this->escribir('Marta');
+
+        $this->escribir('¿Qué tenemos pendiente en el despido?')->assertSee('Llamar al testigo')->assertDontSee('o en total?');
+    }
+
     public function test_encuentra_un_expediente_por_su_numero(): void
     {
         $this->escribir('2026/0005')->assertSee('La demanda está presentada.');

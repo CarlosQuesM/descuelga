@@ -40,7 +40,7 @@ class AsistenteController extends Controller
         if ($elegido !== null || $escrito !== '') {
             $respuesta = $elegido !== null
                 ? $this->asistente->elegir($elegido, $charla['espera'])
-                : $this->asistente->contestar($escrito, $charla['cliente'] ? Cliente::find($charla['cliente']) : null, $charla['espera'], isset($charla['expediente']) ? Expediente::find($charla['expediente']) : null);
+                : $this->asistente->contestar($escrito, $charla['cliente'] ? Cliente::find($charla['cliente']) : null, $charla['espera'], isset($charla['expediente']) ? Expediente::find($charla['expediente']) : null, $charla['duda'] ?? null);
 
             $this->apuntar($request, $elegido->nombre ?? $escrito, $respuesta);
         }
@@ -89,6 +89,7 @@ class AsistenteController extends Controller
             'cliente' => $respuesta->cliente ?? $charla['cliente'] ?? null,
             'expediente' => $respuesta->expediente,
             'espera' => $respuesta->espera,
+            'duda' => $respuesta->duda,
             // Con cualquier mensaje nuevo, lo que estaba sin confirmar deja de valer.
             'propuesta' => $respuesta->propuesta,
             'mensajes' => array_slice([...$charla['mensajes'] ?? [], ['escrito' => $escrito, 'respuesta' => get_object_vars($respuesta)]], -self::MAXIMO),
