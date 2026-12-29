@@ -14,16 +14,39 @@ use Throwable;
  */
 class LectorPdf
 {
-    public static function leer(Documento $documento): string
+    /**
+     * @return list<string> El texto de cada página
+     *
+     * @throws LecturaImposible si no se puede leer
+     */
+    public static function leer(Documento $documento): array
     {
         if ($documento->tipo !== TipoArchivo::Pdf) {
             throw new LecturaImposible('De momento solo se puede leer el texto de los archivos PDF.');
         }
 
-        return self::texto($documento->contenido());
+        return self::paginas($documento->contenido());
     }
 
     public static function texto(string $pdf): string
+    {
+        return self::unir(self::paginas($pdf));
+    }
+
+    /**
+     * @param  list<string>  $paginas
+     */
+    public static function unir(array $paginas): string
+    {
+        return trim(implode("\n", $paginas));
+    }
+
+    /**
+     * @return list<string> El texto de cada página, sin el encabezado ni el pie
+     *
+     * @throws LecturaImposible si no se puede leer
+     */
+    public static function paginas(string $pdf): array
     {
         $config = new Config;
         $config->setRetainImageContent(false); // Las imágenes no hacen falta y ocupan mucha memoria.
@@ -34,13 +57,13 @@ class LectorPdf
             throw new LecturaImposible('No se ha podido sacar el texto de este PDF. Puede estar dañado o protegido.', previous: $error);
         }
 
-        $texto = self::unir(array_map(self::limpiar(...), $paginas));
+        $paginas = self::sinBordes(array_map(self::limpiar(...), $paginas));
 
-        if (preg_match_all('/\p{L}/u', $texto) < 20) {
+        if (preg_match_all('/\p{L}/u', self::unir($paginas)) < 20) {
             throw new LecturaImposible('Este PDF no tiene texto. Seguramente es una foto o un escaneo.');
         }
 
-        return $texto;
+        return $paginas;
     }
 
     /**
@@ -52,13 +75,14 @@ class LectorPdf
     }
 
     /**
-     * Une las páginas sin el encabezado ni el pie, que partirían en dos una frase que pasa de una página a otra.
+     * Quita el encabezado y el pie, que partirían en dos una frase que pasa de una página a otra.
      *
-     * Se conservan una vez, al principio, porque pueden llevar el número de autos.
+     * Se conservan una vez, al principio de la primera, porque pueden llevar el número de autos.
      *
      * @param  list<string>  $paginas
+     * @return list<string>
      */
-    private static function unir(array $paginas): string
+    private static function sinBordes(array $paginas): array
     {
         $paginas = array_map(fn (string $pagina) => explode("\n", $pagina), $paginas);
         // "Página 2" y "Página 3" son la misma línea.
@@ -83,7 +107,13 @@ class LectorPdf
             }
         }
 
-        return trim(implode("\n", [...$sueltas, ...array_merge([], ...array_map(array_values(...), $paginas))]));
+        unset($lineas);
+
+        if ($paginas !== []) {
+            array_unshift($paginas[0], ...array_values($sueltas));
+        }
+
+        return array_map(fn (array $lineas) => implode("\n", $lineas), $paginas);
     }
 
     /**

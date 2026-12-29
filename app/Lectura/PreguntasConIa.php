@@ -40,12 +40,15 @@ class PreguntasConIa
             default => [$texto, $citas, null],
         };
 
+        $citas = array_map($protegido->restaurar(...), $citas);
+
         return new Respuesta(
             pregunta: $pregunta,
             texto: $texto === null ? null : $protegido->restaurar($texto),
-            citas: array_map($protegido->restaurar(...), $citas),
+            citas: $citas,
             aviso: $aviso,
             enviada: $enviada,
+            paginas: $protegido->paginas($citas),
         );
     }
 

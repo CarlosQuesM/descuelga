@@ -81,6 +81,33 @@ class PantallaDeLecturaTest extends TestCase
             ->assertDontSee('Propuesta de la IA')->assertDontSee('Puedes contarle')->assertDontSee('Lo que se ha enviado a la IA');
     }
 
+    public function test_en_un_documento_largo_dice_la_pagina_de_cada_dato_y_lo_abre_por_ahi(): void
+    {
+        $this->expediente->update(['contrario' => 'Reformas Brisa, S. L.']);
+        $this->responderCon([
+            'resumen' => 'Es un contrato de reforma.',
+            'fechas' => [['tipo' => 'plazo', 'texto' => 'Comunicar los defectos', 'fecha' => '2027-02-26', 'hora' => null, 'cita' => 'defectos por escrito antes del 26 de febrero de 2027']],
+            'contar' => null,
+            // La frase lleva un nombre tapado: se busca con el nombre ya en su sitio.
+            'pedir' => [['texto' => 'Datos de la empresa', 'cita' => 'De otra parte, [CONTRARIO_1], con NIF']],
+        ]);
+        $documento = $this->documento(expediente: $this->expediente, contenido: file_get_contents(database_path('seeders/documentos/contrato-reforma.pdf')));
+        $this->post("/archivos/{$documento->id}/lectura");
+
+        $this->get("/archivos/{$documento->id}/lectura")->assertOk()->assertSeeInOrder([
+            'antes del 26 de febrero de 2027.»', "/archivos/{$documento->id}?pagina=3#page=3", 'Página 3',
+            'De otra parte, Reformas Brisa, S. L., con NIF', "/archivos/{$documento->id}?pagina=1#page=1", 'Página 1',
+        ], false);
+    }
+
+    public function test_sin_ia_tambien_dice_la_pagina(): void
+    {
+        $documento = $this->documento(expediente: $this->expediente, contenido: file_get_contents(database_path('seeders/documentos/contrato-reforma.pdf')));
+        $this->post("/archivos/{$documento->id}/lectura");
+
+        $this->get("/archivos/{$documento->id}/lectura")->assertSeeInOrder(['Lectura sin IA', 'antes del 26 de febrero de 2027.»', 'Página 3']);
+    }
+
     public function test_si_no_se_puede_leer_vuelve_y_explica_por_que(): void
     {
         $documento = $this->documento(expediente: $this->expediente, contenido: '%PDF-1.4 roto');

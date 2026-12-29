@@ -8,7 +8,7 @@
             <p class="mt-1">{{ $respuesta->aviso }}</p>
         @endif
         @foreach ($respuesta->citas as $cita)
-            <x-cita :texto="$cita" />
+            <x-cita :texto="$cita" :pagina="$respuesta->paginas[$cita] ?? null" :abrir="$documento" />
         @endforeach
         @if ($respuesta->enviada && $respuesta->enviada !== $respuesta->pregunta)
             <p class="mt-2 text-sm text-suave">A la IA le ha llegado: «{{ $respuesta->enviada }}»</p>

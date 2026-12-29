@@ -55,7 +55,7 @@ class PreguntasTest extends TestCase
     {
         $this->preguntar('[CLIENTE_1] tiene el juicio el 18 de febrero de 2027 a las 10:15.')->assertOk()
             ->assertSeeInOrder(['¿Cuándo es el juicio?', 'Marta Rueda tiene el juicio el 18 de febrero de 2027 a las 10:15.', self::FRASE])
-            ->assertDontSee('<html', false);
+            ->assertDontSee('<html', false)->assertDontSee('Página'); // Solo tiene una.
 
         $this->assertSame(0, Pendiente::count());
         $this->assertTrue($this->documento->fresh()->estaSinRevisar());
@@ -92,27 +92,27 @@ class PreguntasTest extends TestCase
      * El contrato de ejemplo tiene cuatro páginas. Respuestas buenas, escritas como las escribiría la IA.
      */
     #[DataProvider('preguntasAlContrato')]
-    public function test_una_respuesta_buena_no_se_descarta(string $respuesta, string $cita): void
+    public function test_una_respuesta_buena_no_se_descarta(string $respuesta, string $cita, int $pagina): void
     {
         $this->documento->expediente->cliente->update(['nombre' => 'Martín Olmedo']);
         $this->documento->expediente->update(['contrario' => 'Reformas Brisa, S. L.']);
         DB::table('documento_contenidos')->where('documento_id', $this->documento->id)->delete();
         $this->documento->guardarConContenido(file_get_contents(database_path('seeders/documentos/contrato-reforma.pdf')));
 
-        $this->preguntar($respuesta, [$cita])->assertSee(strtr($respuesta, ['[CONTRARIO_1]' => 'Reformas Brisa']))->assertSee('blockquote', false)
+        $this->preguntar($respuesta, [$cita])->assertSee("Página {$pagina}</a>", false)->assertSee(strtr($respuesta, ['[CONTRARIO_1]' => 'Reformas Brisa']))->assertSee('blockquote', false)
             ->assertDontSee('Esto es lo que pone en el documento:')->assertDontSee('descartada');
     }
 
     public static function preguntasAlContrato(): array
     {
         return [
-            'importe sin decimales' => ['El precio total es de 7.400 euros, IVA incluido.', 'El precio total es de 7.400,00 euros, IVA incluido.'],
-            'pagos' => ['Paga 2.960 euros a la firma, 2.590 euros con las tuberías probadas y 1.480 euros al terminar.', '2.590,00 euros cuando estén terminadas y probadas las tuberías'],
-            'retraso' => ['Se descuentan 45 euros por cada día natural, hasta un máximo de 740 euros.', 'Por cada día natural de retraso, la empresa descontará 45,00 euros del precio.'],
-            'fecha límite' => ['Tiene que comunicarlos por escrito antes del 26 de febrero de 2027.', 'el cliente tiene que comunicar los defectos por escrito antes del 26 de febrero de 2027'],
-            'horario' => ['De lunes a viernes, de 8:30 a 18:00 horas.', 'Se trabajará de lunes a viernes, de 8:30 a 18:00 horas.'],
-            'porcentaje' => ['Una compensación del 10 % de lo que falte por hacer.', 'una compensación del 10 % de lo que falte por hacer'],
-            'entre dos páginas' => ['Tiene que hacer fotografías y guardar las facturas.', 'Antes tiene que hacer fotografías del defecto y guardar las facturas.'],
+            'importe sin decimales' => ['El precio total es de 7.400 euros, IVA incluido.', 'El precio total es de 7.400,00 euros, IVA incluido.', 1],
+            'pagos' => ['Paga 2.960 euros a la firma, 2.590 euros con las tuberías probadas y 1.480 euros al terminar.', '2.590,00 euros cuando estén terminadas y probadas las tuberías', 1],
+            'retraso' => ['Se descuentan 45 euros por cada día natural, hasta un máximo de 740 euros.', 'Por cada día natural de retraso, la empresa descontará 45,00 euros del precio.', 2],
+            'fecha límite' => ['Tiene que comunicarlos por escrito antes del 26 de febrero de 2027.', 'el cliente tiene que comunicar los defectos por escrito antes del 26 de febrero de 2027', 3],
+            'horario' => ['De lunes a viernes, de 8:30 a 18:00 horas.', 'Se trabajará de lunes a viernes, de 8:30 a 18:00 horas.', 2],
+            'porcentaje' => ['Una compensación del 10 % de lo que falte por hacer.', 'una compensación del 10 % de lo que falte por hacer', 4],
+            'entre dos páginas' => ['Tiene que hacer fotografías y guardar las facturas.', 'Antes tiene que hacer fotografías del defecto y guardar las facturas.', 3],
         ];
     }
 

@@ -54,7 +54,7 @@
                         @if ($fecha['antes'])
                             <p class="font-semibold text-red-800">Ojo: ese día ya es tarde. Te propongo el anterior.</p>
                         @endif
-                        <x-cita :texto="$fecha['cita']" />
+                        <x-cita :texto="$fecha['cita']" :pagina="$lectura->paginas[$fecha['cita']] ?? null" :abrir="$documento" />
                         <div class="flex gap-3">
                             <label class="min-w-0 flex-[1.4] font-semibold">Fecha
                                 <input type="date" name="fechas[{{ $i }}][fecha]" value="{{ old('fechas.'.$i.'.fecha', ($fecha['antes'] ? $dia->subDay() : $dia)->toDateString()) }}" class="campo font-normal">
@@ -99,7 +99,7 @@
                             @if ($cosa['cita'] === ($lectura->pedir[$i - 1]['cita'] ?? null))
                                 <p class="text-suave">Sale de la misma frase.</p>
                             @else
-                                <x-cita :texto="$cosa['cita']" />
+                                <x-cita :texto="$cosa['cita']" :pagina="$lectura->paginas[$cosa['cita']] ?? null" :abrir="$documento" />
                             @endif
                         </x-propuesta>
                     @endforeach
@@ -156,7 +156,7 @@
             @endif
             {{-- En el móvil no cabe al lado: se abre aparte. --}}
             <a href="{{ route('documentos.show', $documento) }}" target="_blank" class="enlace">Abrir el documento en otra pestaña</a>
-            <iframe src="{{ route('documentos.show', $documento) }}#toolbar=0&navpanes=0&view=FitH" title="{{ $documento->nombre }}" loading="lazy" class="mt-3 hidden min-h-0 w-full flex-1 rounded border border-linea bg-white lg:block"></iframe>
+            <iframe src="{{ route('documentos.show', $documento) }}#toolbar=0&navpanes=0&view=FitH" name="documento" title="{{ $documento->nombre }}" loading="lazy" class="mt-3 hidden min-h-0 w-full flex-1 rounded border border-linea bg-white lg:block"></iframe>
         </div>
     </div>
 </x-app>

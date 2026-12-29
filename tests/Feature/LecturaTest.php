@@ -6,6 +6,7 @@ use App\Enums\TipoArchivo;
 use App\Enums\TipoCliente;
 use App\Lectura\LectorPdf;
 use App\Lectura\LecturaImposible;
+use App\Lectura\Paginas;
 use App\Lectura\TextoOriginal;
 use App\Lectura\TextoProtegido;
 use App\Models\Cliente;
@@ -64,6 +65,28 @@ class LecturaTest extends TestCase
         $original = new TextoOriginal(LectorPdf::texto(file_get_contents(database_path('seeders/documentos/contrato-reforma.pdf'))));
 
         $this->assertSame($frase, $original->fraseDe($original->buscar($trozo)));
+    }
+
+    public function test_dice_en_que_pagina_esta_cada_frase(): void
+    {
+        $paginas = new Paginas(LectorPdf::paginas(file_get_contents(database_path('seeders/documentos/contrato-reforma.pdf'))));
+
+        $this->assertSame([
+            'El precio total es de 7.400,00 euros, IVA incluido.' => 1,
+            'Por cada día natural de retraso, la empresa descontará 45,00 euros del precio.' => 2,
+            // Empieza en la 3 y termina en la 4.
+            'Antes tiene que hacer fotografías del defecto y guardar las facturas.' => 3,
+        ], $paginas->de([
+            'El precio total es de 7.400,00 euros, IVA incluido.',
+            'Por cada día natural de retraso, la empresa descontará 45,00 euros del precio.',
+            'Antes tiene que hacer fotografías del defecto y guardar las facturas.',
+            'Esta frase no está en ninguna parte.',
+        ]));
+    }
+
+    public function test_si_solo_hay_una_pagina_no_se_dice(): void
+    {
+        $this->assertSame([], (new Paginas(LectorPdf::paginas($this->citacion())))->de(['autos 412/2026']));
     }
 
     public function test_un_pdf_sin_texto_o_estropeado_se_explica(): void

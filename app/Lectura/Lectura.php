@@ -11,6 +11,7 @@ readonly class Lectura
      * @param  list<array{tipo: string, texto: string, fecha: string, hora: ?string, cita: string, antes: bool}>  $fechas
      * @param  list<array{texto: string, cita: string}>  $pedir
      * @param  list<string>  $avisos
+     * @param  array<string, int>  $paginas  En qué página está cada frase. Vacío si el documento solo tiene una
      * @param  ?string  $enviado  El texto que ha recibido la IA, con los datos personales tapados
      */
     public function __construct(
@@ -21,5 +22,6 @@ readonly class Lectura
         public array $pedir = [],
         public array $avisos = [],
         public ?string $enviado = null,
+        public array $paginas = [],
     ) {}
 }

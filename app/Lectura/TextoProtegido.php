@@ -32,6 +32,8 @@ class TextoProtegido
 
     private string $texto = '';
 
+    private ?Paginas $paginas = null;
+
     private function __construct(private Expediente $expediente) {}
 
     public static function deDocumento(Documento $documento): self
@@ -42,7 +44,11 @@ class TextoProtegido
             throw new LecturaImposible('Este archivo no está en ningún expediente.');
         }
 
-        return self::de(LectorPdf::leer($documento), $documento->expediente);
+        $paginas = LectorPdf::leer($documento);
+        $protegido = self::de(LectorPdf::unir($paginas), $documento->expediente);
+        $protegido->paginas = new Paginas($paginas);
+
+        return $protegido;
     }
 
     public static function de(string $texto, Expediente $expediente): self
@@ -126,6 +132,17 @@ class TextoProtegido
         }
 
         return strtr($texto, $this->ocultos);
+    }
+
+    /**
+     * En qué página está cada frase. Las frases, con los datos ya en su sitio.
+     *
+     * @param  list<string>  $frases
+     * @return array<string, int>
+     */
+    public function paginas(array $frases): array
+    {
+        return $this->paginas?->de($frases) ?? [];
     }
 
     private function taparNombre(string $marca, ?string $nombre): void

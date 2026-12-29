@@ -34,8 +34,7 @@ class TextoOriginal
      */
     public function buscar(string $frase): ?string
     {
-        preg_match_all(self::PALABRA, $frase, $halladas);
-        $buscadas = array_map(Texto::normalizar(...), $halladas[0]);
+        $buscadas = self::enPalabras($frase);
         $cuantas = count($buscadas);
 
         // Una o dos palabras sueltas estarían en cualquier documento y no demuestran nada.
@@ -43,14 +42,43 @@ class TextoOriginal
             return null;
         }
 
-        $delDocumento = array_map(fn (array $palabra) => Texto::normalizar($palabra[0]), $this->palabras);
+        $i = self::posicion($buscadas, array_map(fn (array $palabra) => Texto::normalizar($palabra[0]), $this->palabras));
 
-        for ($i = 0; $i <= count($delDocumento) - $cuantas; $i++) {
-            if (array_slice($delDocumento, $i, $cuantas) === $buscadas) {
-                [$ultima, $posicion] = $this->palabras[$i + $cuantas - 1];
-                $inicio = $this->palabras[$i][1];
+        if ($i === null) {
+            return null;
+        }
 
-                return substr($this->texto, $inicio, $posicion + strlen($ultima) - $inicio);
+        [$ultima, $posicion] = $this->palabras[$i + $cuantas - 1];
+        $inicio = $this->palabras[$i][1];
+
+        return substr($this->texto, $inicio, $posicion + strlen($ultima) - $inicio);
+    }
+
+    /**
+     * Las palabras de un texto, sin tildes, mayúsculas ni signos.
+     *
+     * @return list<string>
+     */
+    public static function enPalabras(string $texto): array
+    {
+        preg_match_all(self::PALABRA, $texto, $halladas);
+
+        return array_map(Texto::normalizar(...), $halladas[0]);
+    }
+
+    /**
+     * Dónde empiezan esas palabras, seguidas y en el mismo orden, o null si no están.
+     *
+     * @param  list<string>  $buscadas
+     * @param  list<string>  $todas
+     */
+    public static function posicion(array $buscadas, array $todas): ?int
+    {
+        $cuantas = count($buscadas);
+
+        for ($i = 0; $cuantas > 0 && $i <= count($todas) - $cuantas; $i++) {
+            if ($todas[$i] === $buscadas[0] && array_slice($todas, $i, $cuantas) === $buscadas) {
+                return $i;
             }
         }
 

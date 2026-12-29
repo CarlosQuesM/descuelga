@@ -9,8 +9,9 @@ use App\Enums\TipoPendiente;
  */
 class LectorSinIa
 {
-    public function leer(string $texto, string $motivo): Lectura
+    public function leer(TextoProtegido $protegido, string $motivo): Lectura
     {
+        $texto = $protegido->restaurar($protegido->texto());
         $fechas = [];
 
         foreach ((new TextoOriginal($texto))->frases() as $frase) {
@@ -35,6 +36,7 @@ class LectorSinIa
             conIa: false,
             fechas: $fechas,
             avisos: ["Lectura sin IA: {$motivo} Solo se han buscado las fechas, con reglas fijas. Revísalas con el documento delante."],
+            paginas: $protegido->paginas(array_column($fechas, 'cita')),
         );
     }
 }

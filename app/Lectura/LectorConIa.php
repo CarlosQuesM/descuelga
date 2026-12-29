@@ -28,7 +28,7 @@ class LectorConIa
         try {
             $respuesta = $this->groq->leer($enviado);
         } catch (IaNoDisponible $error) {
-            return $this->sinIa->leer($protegido->restaurar($protegido->texto()), $error->getMessage());
+            return $this->sinIa->leer($protegido, $error->getMessage());
         }
 
         $original = new TextoOriginal($enviado);
@@ -40,17 +40,21 @@ class LectorConIa
         $descartados = count($respuesta['fechas']) - count($fechas) + count($respuesta['pedir']) - count($pedir)
             + ($resumen === null ? 1 : 0) + ($contar === null && filled($respuesta['contar']) ? 1 : 0);
 
+        $fechas = $this->restaurar($fechas, $protegido);
+        $pedir = $this->restaurar($pedir, $protegido);
+
         return new Lectura(
             conIa: true,
             resumen: $this->restaurar($resumen, $protegido),
-            fechas: $this->restaurar($fechas, $protegido),
+            fechas: $fechas,
             contar: $this->restaurar($contar, $protegido),
-            pedir: $this->restaurar($pedir, $protegido),
+            pedir: $pedir,
             avisos: array_values(array_filter([
                 $descartados > 0 ? "Se ha descartado parte de la respuesta de la IA ({$descartados}): no se ha podido comprobar en el documento o la fecha ya ha pasado." : null,
                 $enviado !== $protegido->texto() ? 'El documento es largo y la IA solo ha leído el principio. Revisa el resto.' : null,
             ])),
             enviado: $enviado,
+            paginas: $protegido->paginas(array_column([...$fechas, ...$pedir], 'cita')),
         );
     }
 

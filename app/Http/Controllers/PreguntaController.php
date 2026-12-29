@@ -34,7 +34,7 @@ class PreguntaController extends Controller
 
         // Con JavaScript solo se cambia la lista: así no se pierde lo que el abogado estaba corrigiendo.
         return $request->ajax()
-            ? view('documentos.respuestas', ['respuestas' => self::respuestas($request, $documento)])
+            ? view('documentos.respuestas', ['documento' => $documento, 'respuestas' => self::respuestas($request, $documento)])
             : redirect()->route('documentos.lectura', $documento);
     }
 
