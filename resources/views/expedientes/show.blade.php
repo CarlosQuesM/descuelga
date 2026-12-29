@@ -26,10 +26,10 @@
                 <x-pasos :estado="$expediente->estado" class="w-full" />
             </header>
 
-            <nav aria-label="Apartados del expediente" class="flex gap-1 border-b border-linea px-3 sm:px-6">
+            <nav aria-label="Apartados del expediente" class="flex border-b border-linea px-2 sm:gap-1 sm:px-6">
                 @foreach (['resumen' => ['Resumen', null], 'archivos' => ['Archivos', $documentos->count()], 'historial' => ['Historial', $anotaciones->count()]] as $clave => [$texto, $cuantos])
                     <a href="{{ route('expedientes.show', $expediente) }}{{ $clave === 'resumen' ? '' : '?ver='.$clave }}" @if ($ver === $clave) aria-current="page" @endif
-                        class="-mb-px flex items-center gap-2 border-b-4 border-transparent px-3 py-3 text-suave hover:text-tinta focus-visible:outline-3 focus-visible:outline-[#2b8fb0] aria-[current=page]:border-(--carpeta) aria-[current=page]:font-bold aria-[current=page]:text-hondo">{{ $texto }}
+                        class="-mb-px flex items-center gap-1.5 border-b-4 border-transparent px-2.5 py-3 sm:gap-2 sm:px-3 text-suave hover:text-tinta focus-visible:outline-3 focus-visible:outline-[#2b8fb0] aria-[current=page]:border-(--carpeta) aria-[current=page]:font-bold aria-[current=page]:text-hondo">{{ $texto }}
                         @if ($cuantos)<span class="rounded-full bg-fondo px-2 text-sm font-semibold text-tinta">{{ $cuantos }}</span>@endif
                     </a>
                 @endforeach

@@ -1,18 +1,18 @@
 @props(['documentos', 'conCliente' => false, 'conExpediente' => false])
 <ul>
     @foreach ($documentos as $documento)
-        <li class="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-linea py-3">
+        <li class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-linea py-3 last:border-0 sm:gap-x-5">
             <div class="min-w-0 flex-1 basis-60">
-                <a href="{{ route('documentos.show', $documento) }}" @if ($documento->tipo->seVeEnElNavegador()) target="_blank" @endif class="enlace break-words">{{ $documento->nombre }}</a>
+                <a href="{{ route('documentos.show', $documento) }}" @if ($documento->tipo->seVeEnElNavegador()) target="_blank" @endif class="enlace font-semibold break-words">{{ $documento->nombre }}</a>
                 <p class="text-suave">
                     {{ $documento->categoria->etiqueta() }}, {{ $documento->tamanoLegible() }}, {{ $documento->created_at->translatedFormat('j M Y') }}
                 </p>
             </div>
             @if ($conCliente)
-                <a href="{{ route('clientes.show', $documento->cliente) }}" class="enlace">{{ $documento->cliente->nombre }}</a>
+                <a href="{{ route('clientes.show', $documento->cliente) }}" class="text-petroleo hover:underline sm:w-48">{{ $documento->cliente->nombre }}</a>
             @endif
             @if ($conExpediente && $documento->expediente)
-                <a href="{{ route('expedientes.show', $documento->expediente) }}" class="enlace">{{ $documento->expediente->numero }}</a>
+                <a href="{{ route('expedientes.show', $documento->expediente) }}" class="text-petroleo hover:underline sm:w-24">{{ $documento->expediente->numero }}</a>
             @endif
             @if ($documento->sePuedeLeer())
                 <form method="POST" action="{{ route('documentos.leer', $documento) }}">

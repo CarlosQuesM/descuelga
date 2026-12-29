@@ -40,18 +40,17 @@
         @endif
     </section>
 
-    <section class="mt-12 grid gap-8 lg:grid-cols-[1fr_340px]">
-        <div>
-            <h2 class="text-2xl font-bold">Archivos</h2>
+    <section class="relative mt-12">
+        <h2 class="pt-1 text-2xl font-bold">Archivos</h2>
+        <x-anadir texto="Subir archivo" :campos="['archivo', 'categoria', 'nombre']">
+            <x-subir-archivo :accion="route('clientes.archivos', $cliente)" />
+        </x-anadir>
+        <div class="mt-4 rounded-md bg-white px-5 py-1">
             @if ($documentos->isEmpty())
-                <p class="mt-3 text-suave">Todavía no hay archivos. Sube aquí los que no sean de un asunto concreto, como el DNI.</p>
+                <p class="py-3 text-suave">Todavía no hay archivos. Sube aquí los que no sean de un asunto concreto, como el DNI.</p>
             @else
                 <x-documentos :documentos="$documentos" con-expediente />
             @endif
-        </div>
-        <div class="self-start rounded-md bg-white p-5">
-            <h3 class="mb-3 text-xl font-bold">Subir un archivo</h3>
-            <x-subir-archivo :accion="route('clientes.archivos', $cliente)" />
         </div>
     </section>
 </x-app>

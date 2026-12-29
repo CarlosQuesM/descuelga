@@ -24,7 +24,7 @@
                 @foreach ($expedientes as $expediente)
                     <button type="button" data-pestana="{{ $expediente->id }}" aria-pressed="{{ $expediente->id === $elegido ? 'true' : 'false' }}"
                         style="background: {{ $expediente->jurisdiccion->color() }}"
-                        class="cursor-pointer rounded-t-lg px-3 py-2 font-semibold sm:px-4 opacity-70 hover:opacity-100 focus-visible:outline-3 focus-visible:outline-[#2b8fb0] aria-pressed:pb-3.5 aria-pressed:opacity-100">{{ $expediente->jurisdiccion->etiqueta() }} {{ $expediente->numero }}</button>
+                        class="cursor-pointer rounded-t-lg px-2.5 py-2 font-semibold sm:px-4 hover:pb-2.5 focus-visible:outline-3 focus-visible:outline-[#2b8fb0] aria-pressed:pb-3.5">{{ $expediente->jurisdiccion->etiqueta() }} {{ $expediente->numero }}</button>
                 @endforeach
             </div>
 
@@ -38,7 +38,7 @@
                                     <p class="text-suave">Contra {{ $expediente->contrario }}</p>
                                 @endif
                             </div>
-                            <x-pasos :estado="$expediente->estado" />
+                            <x-pasos :estado="$expediente->estado" class="w-full lg:w-auto" />
                         </div>
 
                         <div class="px-5 py-7 sm:px-8 lg:row-span-2">
