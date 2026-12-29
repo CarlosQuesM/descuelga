@@ -84,7 +84,7 @@ class DatosDePruebaTest extends TestCase
     {
         $this->cargar('2026-12-28 10:00');
 
-        $this->get('/')->assertOk()->assertSeeInOrder(['Sin revisar', 'Citación a juicio', 'Sara Molina', 'Requerimiento del Ayuntamiento', 'Vence pronto', 'Últimos expedientes', 'Despido', 'Marta Rueda']);
+        $this->get('/')->assertOk()->assertSeeInOrder(['Sin revisar', 'Citación a juicio', 'subido por Sara Molina (administración) el', 'Requerimiento del Ayuntamiento', 'Vence pronto', 'Últimos expedientes', 'Despido', 'Marta Rueda']);
         Cliente::all()->each(fn ($cliente) => $this->get("/clientes/{$cliente->id}")->assertOk() && $this->get("/clientes/{$cliente->id}/llamada")->assertOk());
         Expediente::all()->each(fn ($expediente) => $this->get("/expedientes/{$expediente->id}")->assertOk() && $this->get("/expedientes/{$expediente->id}/como-cliente")->assertOk());
         Documento::all()->each(fn ($documento) => $this->assertStringContainsString('FICTICIO', LectorPdf::leer($documento)[0]));

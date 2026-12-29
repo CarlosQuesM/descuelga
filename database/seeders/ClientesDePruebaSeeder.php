@@ -32,7 +32,7 @@ class ClientesDePruebaSeeder extends Seeder
     {
         $abogado = User::oldest('id')->first();
         // Solo pone nombre a quien sube las notificaciones: nadie sabe su contraseña, así que no puede entrar.
-        $administracion = User::firstOrCreate(['email' => 'sara.molina@ejemplo.test'], ['name' => 'Sara Molina', 'password' => Str::random(40)]);
+        $administracion = User::firstOrCreate(['email' => 'sara.molina@ejemplo.test'], ['name' => 'Sara Molina (administración)', 'password' => Str::random(40)]);
 
         // Al revés, para que Marta quede la última en entrar y salga la primera en el inicio.
         foreach (array_reverse($this->clientes()) as $datos) {

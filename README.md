@@ -152,7 +152,7 @@ Vercel construye la imagen con el `Dockerfile` en cada `git push`. En el servido
 
 Se pedían pocas funciones bien hechas, así que esto se dejó fuera a propósito:
 
-- **Permisos distintos por usuario.** Ahora todos ven lo mismo. Cada nota y cada archivo guardan quién los hizo, que es la base para ponerlos, pero qué ve cada persona lo tiene que decidir el despacho.
+- **Permisos distintos por usuario.** Ahora todos ven lo mismo. Cada nota y cada archivo guardan quién los hizo, que es la base para ponerlos, pero qué ve cada persona lo tiene que decidir el despacho. En los datos de ejemplo hay una compañera ficticia, Sara Molina, de administración: solo aparece como quien subió las notificaciones y no puede entrar.
 - **Conexión con LexNET.** Los documentos se suben a mano.
 - **Leer Word y escaneos.** De momento, la IA solo lee PDF con texto. Un escaneo obligaría a enviar la imagen con los datos a la vista.
 - **Documentos largos.** Por el límite del plan gratuito, la IA lee unas cinco páginas. Si hay más, avisa.
