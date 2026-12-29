@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\EstadoExpediente;
+use App\Enums\Jurisdiccion;
 use App\Enums\TipoPendiente;
 use App\Lectura\LectorPdf;
 use App\Models\Anotacion;
@@ -51,6 +53,14 @@ class DatosDePruebaTest extends TestCase
         Pendiente::whereNotNull('fecha')->get()->each(fn ($pendiente) => $this->assertFalse($pendiente->fecha->isWeekend() || $pendiente->fecha->format('m-d') === '01-06', $pendiente->texto));
     }
 
+    public function test_ninguna_notificacion_se_sube_en_navidad(): void
+    {
+        $this->cargar('2026-12-29 10:00');
+
+        $this->assertSame('2026-12-24', Documento::where('nombre', 'Citación a juicio')->sole()->created_at->toDateString());
+        $this->assertSame('2026-12-28', Documento::where('nombre', 'Requerimiento del Ayuntamiento')->sole()->created_at->toDateString());
+    }
+
     public function test_la_citacion_de_marta_espera_a_que_la_lea_la_ia(): void
     {
         $this->cargar('2026-12-28 10:00');
@@ -78,6 +88,19 @@ class DatosDePruebaTest extends TestCase
         Cliente::all()->each(fn ($cliente) => $this->get("/clientes/{$cliente->id}")->assertOk() && $this->get("/clientes/{$cliente->id}/llamada")->assertOk());
         Expediente::all()->each(fn ($expediente) => $this->get("/expedientes/{$expediente->id}")->assertOk() && $this->get("/expedientes/{$expediente->id}/como-cliente")->assertOk());
         Documento::all()->each(fn ($documento) => $this->assertStringContainsString('FICTICIO', LectorPdf::leer($documento)[0]));
+    }
+
+    public function test_hay_un_ejemplo_de_cada_jurisdiccion_y_de_cada_fase(): void
+    {
+        $this->cargar('2026-12-28 10:00');
+
+        foreach (Jurisdiccion::cases() as $jurisdiccion) {
+            $this->assertTrue(Expediente::where('jurisdiccion', $jurisdiccion)->exists(), $jurisdiccion->etiqueta());
+        }
+
+        foreach (EstadoExpediente::cases() as $estado) {
+            $this->assertTrue(Expediente::where('estado', $estado)->exists(), $estado->etiqueta());
+        }
     }
 
     public function test_cargarlos_dos_veces_no_duplica_nada(): void

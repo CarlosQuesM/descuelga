@@ -27,8 +27,8 @@ class UsuarioDePruebaTest extends TestCase
         $this->assertTrue(Hash::check('clave-de-prueba', $usuario->password));
 
         // Los datos ficticios tampoco se duplican, y sus archivos se abren.
-        $this->assertSame(6, Cliente::count());
-        $this->assertSame(7, Expediente::count());
+        $this->assertSame(7, Cliente::count());
+        $this->assertSame(8, Expediente::count());
         $this->assertStringStartsWith('%PDF-', Documento::where('nombre', 'Demanda por despido')->sole()->contenido());
     }
 

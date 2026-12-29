@@ -106,12 +106,30 @@ class ClientesDePruebaSeeder extends Seeder
     {
         $fecha = today()->addWeekdays($dias);
 
-        // Año Nuevo y Reyes: nadie presenta nada esos días.
-        while ($fecha->isWeekend() || in_array($fecha->format('m-d'), ['01-01', '01-06'], true)) {
+        while ($this->esFestivo($fecha)) {
             $fecha->addDay();
         }
 
         return $fecha;
+    }
+
+    private function hace(int $dias): Carbon
+    {
+        $fecha = today()->subWeekdays($dias);
+
+        while ($this->esFestivo($fecha)) {
+            $fecha->subDay();
+        }
+
+        return $fecha;
+    }
+
+    /**
+     * Fines de semana, Navidad, Año Nuevo y Reyes: nadie presenta ni sube nada esos días.
+     */
+    private function esFestivo(Carbon $fecha): bool
+    {
+        return $fecha->isWeekend() || in_array($fecha->format('m-d'), ['12-25', '01-01', '01-06'], true);
     }
 
     /** @return list<array{cliente: array<string, mixed>, desde: string, expedientes: list<array<string, mixed>>}> */
@@ -151,7 +169,7 @@ class ClientesDePruebaSeeder extends Seeder
                             'carta-despido' => ['Carta de despido', CategoriaDocumento::Prueba, '2026-10-20 10:00'],
                             'acta-conciliacion' => ['Acta de conciliación', CategoriaDocumento::Resolucion, '2026-11-10 13:30'],
                             'demanda-despido' => ['Demanda por despido', CategoriaDocumento::Escrito, '2026-11-18 11:30'],
-                            'citacion-juicio' => ['Citación a juicio', CategoriaDocumento::Notificacion, today()->subWeekdays(2)->setTime(9, 40)],
+                            'citacion-juicio' => ['Citación a juicio', CategoriaDocumento::Notificacion, $this->hace(2)->setTime(9, 40)],
                         ],
                         'pendientes' => [
                             $this->pendiente(TipoPendiente::Promesa, 'Llamarla en cuanto haya fecha de juicio', 1),
@@ -257,7 +275,7 @@ class ClientesDePruebaSeeder extends Seeder
                             'punto' => 'La solicitud está presentada. Estamos pendientes de lo que diga el Ayuntamiento.',
                         ],
                         // Este documento da el plazo en días, sin fecha: la IA lo cuenta, pero no lo calcula.
-                        'archivos' => ['requerimiento-terraza' => ['Requerimiento del Ayuntamiento', CategoriaDocumento::Notificacion, today()->subWeekdays(1)->setTime(12, 5)]],
+                        'archivos' => ['requerimiento-terraza' => ['Requerimiento del Ayuntamiento', CategoriaDocumento::Notificacion, $this->hace(1)->setTime(12, 5)]],
                         'pendientes' => [$this->pendiente(TipoPendiente::Tarea, 'Visitar el local y medir la terraza', 22)],
                         'historial' => [$this->avance('Solicitud de licencia presentada.', '2026-10-02 09:20')],
                     ],
@@ -278,6 +296,31 @@ class ClientesDePruebaSeeder extends Seeder
                         ],
                         'pendientes' => [$this->pendiente(TipoPendiente::Tarea, 'Recoger la escritura del Registro', 26)],
                         'historial' => [$this->avance('Firma de la herencia ante notario.', '2026-12-11 10:00')],
+                    ],
+                ],
+            ],
+            [
+                'cliente' => [
+                    'tipo' => TipoCliente::Persona, 'nombre' => 'Teresa Lozano', 'nif' => '00000066C',
+                    'telefono' => '600 000 066', 'correo' => 'teresa.lozano@ejemplo.test', 'direccion' => 'Paseo Supuesto, 21, Valdemar',
+                ],
+                'desde' => '2026-11-24',
+                'expedientes' => [
+                    [
+                        'datos' => [
+                            'titulo' => 'Estafa en un alquiler', 'jurisdiccion' => Jurisdiccion::Penal, 'estado' => EstadoExpediente::Presentado,
+                            'autos' => '318/2026', 'organo' => 'Tribunal de Instancia de Valdemar, Sección de Instrucción',
+                            'punto' => "La denuncia está admitida. El juzgado ha pedido al banco los datos de la cuenta a la que hizo el pago.\nCuando el banco conteste, la llamamos.",
+                            'notas_internas' => 'No decirle que va a recuperar el dinero: todavía no se sabe de quién es la cuenta.',
+                        ],
+                        'pendientes' => [
+                            $this->pendiente(TipoPendiente::Pedir, 'Justificante de la transferencia'),
+                            $this->pendiente(TipoPendiente::Tarea, 'Preguntar al juzgado si ha contestado el banco', 16),
+                        ],
+                        'historial' => [
+                            $this->avance('El juzgado admite la denuncia.', '2026-12-04 11:20'),
+                            $this->llamada('Pregunta si va a recuperar el dinero. Le digo que todavía no se puede saber.', '2026-12-16 18:05', 6),
+                        ],
                     ],
                 ],
             ],
