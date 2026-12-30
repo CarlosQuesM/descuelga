@@ -83,7 +83,7 @@ class LecturaController extends Controller
 
             // Solo hacia delante: un asunto resuelto no vuelve atrás por leer un papel antiguo.
             if ($hayVista && $request->boolean('cambiar_estado') && $expediente->estado->posicion() < EstadoExpediente::Senalado->posicion()) {
-                $expediente->update(['estado' => EstadoExpediente::Senalado]);
+                $expediente->actualizarPor($request->user(), ['estado' => EstadoExpediente::Senalado]);
             }
 
             if ($request->boolean('cambiar_punto')) {

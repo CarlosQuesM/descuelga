@@ -76,7 +76,7 @@ class ExpedienteController extends Controller
 
     public function update(ExpedienteRequest $request, Expediente $expediente): RedirectResponse
     {
-        $expediente->update($request->validated());
+        $expediente->actualizarPor($request->user(), $request->validated());
 
         return redirect()->route('expedientes.show', $expediente)->with('aviso', 'Cambios guardados.');
     }

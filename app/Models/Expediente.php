@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\EstadoExpediente;
 use App\Enums\Jurisdiccion;
+use App\Enums\TipoAnotacion;
 use App\Models\Concerns\Buscable;
 use App\Support\Texto;
 use Database\Factories\ExpedienteFactory;
@@ -77,6 +78,26 @@ class Expediente extends Model
             $this->numero = self::siguienteNumero($anio ?? now()->year);
             $this->save();
         }), fn () => random_int(10, 60), fn ($error) => $error instanceof UniqueConstraintViolationException);
+    }
+
+    /**
+     * Guarda los cambios y, si cambia la fase, lo apunta en el historial con quién y cuándo. O las dos cosas o ninguna.
+     */
+    public function actualizarPor(User $usuario, array $datos): void
+    {
+        DB::transaction(function () use ($usuario, $datos) {
+            $desde = $this->estado;
+            $this->update($datos);
+
+            if ($this->estado === $desde) {
+                return;
+            }
+
+            $apunte = new Anotacion(['tipo' => TipoAnotacion::Nota, 'texto' => "Cambio de fase: de «{$desde->etiqueta()}» a «{$this->estado->etiqueta()}».", 'para_cliente' => false, 'fecha' => now()]);
+            $apunte->expediente()->associate($this);
+            $apunte->autor()->associate($usuario);
+            $apunte->save();
+        });
     }
 
     private static function siguienteNumero(int $anio): string

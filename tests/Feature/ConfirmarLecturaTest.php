@@ -111,6 +111,7 @@ class ConfirmarLecturaTest extends TestCase
 
         $this->withSession(['lecturas' => $lectura])->confirmar($solo(0));
         $this->assertSame(EstadoExpediente::Senalado, $this->expediente->fresh()->estado);
+        $this->assertSame('Cambio de fase: de «En preparación» a «Con fecha de juicio».', $this->expediente->anotaciones()->sole()->texto);
 
         // Y nunca hacia atrás.
         $this->expediente->update(['estado' => EstadoExpediente::Resuelto]);

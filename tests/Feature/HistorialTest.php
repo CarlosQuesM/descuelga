@@ -53,4 +53,22 @@ class HistorialTest extends TestCase
 
         $this->assertSame(0, Anotacion::count());
     }
+
+    public function test_cambiar_la_fase_desde_el_formulario_queda_en_el_historial(): void
+    {
+        $usuario = User::factory()->create();
+        $expediente = Expediente::factory()->create(['estado' => 'preparacion']);
+        $datos = ['titulo' => 'Despido', 'jurisdiccion' => 'laboral'];
+
+        // Editar otra cosa no apunta nada.
+        $this->actingAs($usuario)->put("/expedientes/{$expediente->id}", [...$datos, 'estado' => 'preparacion']);
+        $this->assertSame(0, Anotacion::count());
+
+        $this->put("/expedientes/{$expediente->id}", [...$datos, 'estado' => 'presentado']);
+
+        $apunte = Anotacion::sole();
+        $this->assertSame('Cambio de fase: de «En preparación» a «Presentado».', $apunte->texto);
+        $this->assertFalse($apunte->para_cliente);
+        $this->assertTrue($apunte->autor->is($usuario));
+    }
 }

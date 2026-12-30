@@ -3,11 +3,9 @@
 namespace App\Asistente;
 
 use App\Enums\EstadoExpediente;
-use App\Enums\TipoAnotacion;
 use App\Enums\TipoCliente;
 use App\Enums\TipoPendiente;
 use App\Http\Requests\ClienteRequest;
-use App\Models\Anotacion;
 use App\Models\Cliente;
 use App\Models\Expediente;
 use App\Models\User;
@@ -221,7 +219,7 @@ class Encargos
     {
         [$desde, $hasta] = [EstadoExpediente::from($propuesta['desde']), EstadoExpediente::from($propuesta['hasta'])];
 
-        // El cambio y su apunte en el historial, juntos: o los dos o ninguno.
+        // Se bloquea mientras se comprueba, por si otra persona lo cambia a la vez.
         $expediente = DB::transaction(function () use ($propuesta, $desde, $hasta, $usuario) {
             $expediente = Expediente::lockForUpdate()->find($propuesta['expediente']);
 
@@ -229,12 +227,7 @@ class Encargos
                 return null;
             }
 
-            $expediente->update(['estado' => $hasta]);
-
-            $apunte = new Anotacion(['tipo' => TipoAnotacion::Nota, 'texto' => "Cambio de fase: de «{$desde->etiqueta()}» a «{$hasta->etiqueta()}».", 'para_cliente' => false, 'fecha' => now()]);
-            $apunte->expediente()->associate($expediente);
-            $apunte->autor()->associate($usuario);
-            $apunte->save();
+            $expediente->actualizarPor($usuario, ['estado' => $hasta]);
 
             return $expediente;
         });
