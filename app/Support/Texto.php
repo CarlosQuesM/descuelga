@@ -33,6 +33,26 @@ class Texto
     }
 
     /**
+     * Un teléfono, todo junto: "600 000 014" pasa a "600000014". A trozos, "600" y "000" están en el de cualquiera.
+     */
+    public static function juntarTelefonos(string $texto): string
+    {
+        return preg_replace_callback('~(?<![\d/])[6-9]\d\d(?:[ .-]?\d){6,}(?![\d/])~', fn (array $telefono) => preg_replace('/\D/', '', $telefono[0]), $texto);
+    }
+
+    /**
+     * Lo que hay que encontrar. Cada elemento es una palabra, o varios números seguidos: "2026/0006" es un dato, no dos.
+     *
+     * @return list<string>
+     */
+    public static function terminos(string $texto): array
+    {
+        preg_match_all('/(?<!\S)\d+(?: \d+)+(?!\S)|\S+/', self::normalizar(self::juntarTelefonos(self::sinPrefijo($texto))), $hallados);
+
+        return $hallados[0];
+    }
+
+    /**
      * "Rótulos Marea, S. L." al final de una frase no lleva otro punto detrás.
      */
     public static function sinPuntoDoble(string $texto): string

@@ -219,6 +219,33 @@ class ClientesTest extends TestCase
         $this->get('/clientes?q='.urlencode($telefono))->assertSee('Marta Rueda')->assertDontSee('Andrés Palomo');
     }
 
+    #[TestWith(['600 000 000', false])]
+    #[TestWith(['600 000 0000', false])]
+    #[TestWith(['600 000 0145', false])]
+    #[TestWith(['600 000 014 6', false])]
+    #[TestWith(['600.000.014', true])]
+    #[TestWith(['600 00 00 14', true])]
+    #[TestWith(['600 000', true])]
+    #[TestWith(['6000000', true])]
+    #[TestWith(['000 014', false])]
+    #[TestWith(['014', false])]
+    #[TestWith(['0000 0014 Z', true])]
+    #[TestWith(['marta 600', true])]
+    public function test_un_telefono_se_busca_en_orden_desde_la_primera_cifra(string $texto, bool $sale): void
+    {
+        Cliente::factory()->create(['nombre' => 'Marta Rueda', 'nif' => '00000014Z', 'telefono' => '600 000 014']);
+
+        $this->get('/clientes?q='.urlencode($texto))->{$sale ? 'assertSee' : 'assertDontSee'}('Marta Rueda');
+    }
+
+    public function test_un_telefono_guardado_con_prefijo_se_encuentra_igual(): void
+    {
+        Cliente::factory()->create(['nombre' => 'Marta Rueda', 'telefono' => '+34 602 000 000']);
+
+        $this->get('/clientes?q=602')->assertSee('Marta Rueda');
+        $this->get('/clientes?q=601')->assertDontSee('Marta Rueda');
+    }
+
     #[TestWith(['nif', '12345'])]
     #[TestWith(['nif', '00000014A'])]
     #[TestWith(['nif', 'X0000001A'])]

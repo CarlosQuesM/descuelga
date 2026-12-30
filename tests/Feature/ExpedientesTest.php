@@ -103,6 +103,14 @@ class ExpedientesTest extends TestCase
             ]);
     }
 
+    public function test_el_numero_de_un_expediente_no_se_confunde_con_un_telefono(): void
+    {
+        Expediente::factory()->for(Cliente::factory()->create(['telefono' => '600 000 066']))->create(['titulo' => 'Alquiler', 'numero' => '2026/0004']);
+        Expediente::factory()->create(['titulo' => 'Despido', 'numero' => '2026/0006']);
+
+        $this->get('/expedientes?q=2026/0006')->assertSee('Despido')->assertDontSee('Alquiler');
+    }
+
     public function test_se_busca_por_cliente_numero_o_contrario_y_se_filtra_por_estado(): void
     {
         $marta = Cliente::factory()->create(['nombre' => 'Marta Rueda']);

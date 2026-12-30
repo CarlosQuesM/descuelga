@@ -43,7 +43,7 @@ class ClienteEnTexto
 
     public static function de(string $mensaje): self
     {
-        $mensaje = Texto::sinPrefijo($mensaje);
+        $mensaje = Texto::juntarTelefonos(Texto::sinPrefijo($mensaje));
         $palabras = array_values(array_unique(self::palabras($mensaje)));
         $utiles = array_values(array_diff($palabras, self::RELLENO));
         $aciertos = [];
@@ -122,7 +122,7 @@ class ClienteEnTexto
     {
         return array_filter([
             ...self::palabras($cliente->nombre), ...self::palabras((string) $cliente->telefono),
-            Texto::compactar($cliente->nif), Texto::compactar($cliente->telefono),
+            Texto::compactar($cliente->nif), Texto::compactar(Texto::sinPrefijo((string) $cliente->telefono)),
         ], 'strlen');
     }
 

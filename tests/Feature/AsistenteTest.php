@@ -484,6 +484,13 @@ class AsistenteTest extends TestCase
         $this->escribir('¿Qué plazo tiene Marta para pagar la tasa?')->assertSee('Pagar la tasa')->assertDontSee('provisión de fondos');
     }
 
+    #[TestWith(['600 000 000'])]
+    #[TestWith(['600 000 0145'])]
+    public function test_un_telefono_que_no_es_de_nadie_no_encuentra_a_nadie(string $telefono): void
+    {
+        $this->escribir($telefono)->assertSee('No encuentro a ningún cliente')->assertDontSee('Marta Rueda');
+    }
+
     public function test_encuentra_a_un_cliente_por_su_telefono_con_prefijo(): void
     {
         $this->escribir('+34 600 000 014')->assertSee('Marta Rueda tiene');

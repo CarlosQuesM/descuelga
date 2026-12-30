@@ -58,8 +58,7 @@ class Cliente extends Model
             Texto::normalizar($this->nombre),
             Texto::normalizar($this->correo),
             Texto::compactar($this->nif),
-            Texto::normalizar($this->telefono),
-            Texto::compactar($this->telefono),
+            Texto::compactar(Texto::sinPrefijo((string) $this->telefono)),
         ]));
     }
 }
