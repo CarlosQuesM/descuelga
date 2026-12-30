@@ -44,7 +44,7 @@ No pretende ser un programa de gestión completo. Se centra en la llamada: la IA
 Sirve para la web publicada y para tu ordenador.
 
 1. En el inicio, busca a **Marta Rueda** y descuelga. Todavía no hay fecha de juicio, pero un aviso dice que hay una citación sin revisar.
-2. Abre la citación con **Leer con IA**. Salen el juicio y un plazo, cada uno con su frase. En «Puedes contarle», marca también **«Cambiarlo por esto»**: no viene marcado porque sustituye algo que ya estaba escrito. Guarda.
+2. Abre la citación con **Leer con IA**. Salen el juicio y un plazo, cada uno con su frase. En «Puedes contarle», compara el texto nuevo con el que había: **«Cambiarlo por esto»** viene marcado porque la citación está sin revisar. Guarda.
 3. Vuelve a descolgar: ahora ya se sabe qué contarle. Cuelga y crea el resumen para el cliente.
 4. En el expediente de **Martín Olmedo**, lee el «Contrato de reforma» y hazle una pregunta. Pulsa la página de la respuesta y el PDF se abre por ella.
 5. Abre el **asistente** y escribe «Marta», después «sobre el despido» y después «¿me debe dinero?».
@@ -54,8 +54,6 @@ La IA usa un plan gratuito con un límite por minuto. Si se agota, la aplicació
 ## Qué IA se ha usado y para qué
 
 ### Dentro de la aplicación: Groq, con el modelo `openai/gpt-oss-120b`
-
-La regla es siempre la misma: **la IA propone, la aplicación comprueba y el abogado decide**.
 
 | Dónde | Qué hace la IA | Cómo se comprueba |
 | --- | --- | --- |
@@ -74,11 +72,14 @@ La regla es siempre la misma: **la IA propone, la aplicación comprueba y el abo
 
 He trabajado con Claude por fases pequeñas: propuesta, código, pruebas y explicación. **La mayor parte del código la ha escrito Claude a petición mía.** Mi parte ha sido decidir qué construir y qué dejar fuera, probar cada fase en el ordenador y en la web, corregir el rumbo y publicar.
 
-Usarla así también enseña dónde falla. Estos son algunos de los fallos que salieron al probar, y cómo se resolvieron:
+**Las pruebas a mano las he hecho yo.** Después de cada fase he usado la aplicación en mi ordenador y en la web publicada, como lo haría un despacho, y de ahí han salido muchos arreglos. Las pruebas automáticas las ha escrito Claude, y yo las paso antes de subir cada cambio.
+
+Estos son algunos de los fallos que salieron al probar, y cómo se resolvieron:
 
 - La IA rellenó por su cuenta qué pasa si el cliente no acude al juicio. Ahora puede dejar ese dato vacío, y las instrucciones le dicen que no hable de lo que no está en el documento.
 - El documento decía «antes del 5 de febrero» y la IA lo resumía como «el 5 de febrero». Ese día ya es tarde. Lo detecta una regla fija, que propone el día anterior y avisa en rojo.
 - Hablando de Marta, «¿cuántos expedientes abiertos tenemos?» se puede entender de dos maneras. El asistente ya no adivina: pregunta si son los de Marta o los de todo el despacho.
+- Al buscar el teléfono «600 000 000», que no es de nadie, salían todos los clientes: el buscador miraba el número a trozos. Lo vi al probarlo y puse la regla: las cifras tienen que coincidir en orden y desde la primera.
 
 ## Cómo está organizado
 

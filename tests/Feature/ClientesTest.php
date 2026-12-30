@@ -9,6 +9,7 @@ use App\Models\Documento;
 use App\Models\Expediente;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
@@ -124,6 +125,24 @@ class ClientesTest extends TestCase
         Expediente::factory()->create(['titulo' => 'Asunto ajeno']);
 
         $this->get("/clientes/{$cliente->id}")->assertSee('Despido')->assertDontSee('Asunto ajeno');
+    }
+
+    #[TestWith(['/clientes'])]
+    #[TestWith(['/expedientes'])]
+    #[TestWith(['/archivos'])]
+    public function test_una_pagina_imposible_no_da_error(string $lista): void
+    {
+        foreach (['9223372036854775807', '99999999999999999999999', '-1', '0', 'abc', '1.5'] as $pagina) {
+            $this->get("{$lista}?page={$pagina}")->assertOk();
+        }
+        $this->get("{$lista}?page[]=1")->assertOk();
+    }
+
+    public function test_un_archivo_demasiado_grande_se_explica_en_espanol(): void
+    {
+        Route::get('/prueba-413', fn () => abort(413));
+
+        $this->get('/prueba-413')->assertStatus(413)->assertSee('pesa demasiado')->assertSee('4 MB')->assertDontSee('Content Too Large');
     }
 
     public function test_una_ficha_que_no_existe_da_404(): void

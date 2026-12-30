@@ -11,6 +11,7 @@ use App\Models\Expediente;
 use App\Models\Pendiente;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\TestWith;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -68,6 +69,16 @@ class LlamadaTest extends TestCase
             ->assertSeeInOrder(['Puedes contarle', 'jueves 18 de febrero de 2027', 'a las 10:15', 'Le prometiste', 'Enviarle la demanda', 'lunes 28 dic. 2026', 'Solo para ti', 'Última llamada', '10 dic. 2026', 'Pregunta si hay fecha.'])
             ->assertDontSee('noviembre')->assertDontSee('Hablar con el perito')->assertDontSee('Llamarla el lunes')
             ->assertDontSee('Pregunta por la conciliación.')->assertDontSee('Nota posterior');
+    }
+
+    #[TestWith(['abc'])]
+    #[TestWith(['9999999999999999999999999999'])]
+    #[TestWith(["'; DROP TABLE clientes; --"])]
+    #[TestWith(['1.5'])]
+    public function test_un_expediente_que_no_es_un_numero_se_rechaza_sin_error(string $expediente): void
+    {
+        $this->post($this->ruta(), ['expediente_id' => $expediente, 'texto' => 'Hola'])->assertSessionHasErrors('expediente_id');
+        $this->post($this->ruta(), ['expediente_id' => [$expediente], 'texto' => 'Hola'])->assertSessionHasErrors('expediente_id');
     }
 
     public function test_si_no_hay_llamadas_ni_promesas_no_salen_apartados_vacios(): void
