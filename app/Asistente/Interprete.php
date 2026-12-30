@@ -25,6 +25,12 @@ class Interprete
         [Consulta::Contar, ['contar', 'decirle', 'como va', 'como esta', 'situacion', 'estado', 'fase']],
     ];
 
+    /** "¿Cuándo vence el plazo para pagar?" pregunta por la fecha, no por el dinero. */
+    private const DINERO = '/^(?!.*\b(?:plazo|vence|cuando)\b).*\b(?:pag(?:ar|a|an|ado|o|os|ue)|cobr\w+|dinero|provision(?:es)?|honorarios|minutas?|deudas?|(?:me|nos) debe|debe (?:algo|dinero))\b/';
+
+    /** Cómo puede estar escrito en las notas. */
+    private const PALABRAS_DE_DINERO = ['cobrar', 'pagar', 'provision', 'honorarios', 'dinero'];
+
     public function __construct(private Groq $groq) {}
 
     /**
@@ -38,8 +44,15 @@ class Interprete
             return $this->porPalabras($pregunta) ?? new Interpretacion(Consulta::Buscar, palabras: ClienteEnTexto::sinRelleno(preg_replace('/\[CLIENTE_1\]/', '', $pregunta)));
         }
 
+        $consulta = Consulta::from($respuesta['consulta']);
+
+        // Lo que se debe está en las notas, no en las tareas. Si la IA se confunde, se corrige aquí.
+        if (in_array($consulta, [Consulta::Pendientes, Consulta::Pedir, Consulta::Contar, Consulta::Historial], true) && $this->hablaDeDinero($pregunta)) {
+            return new Interpretacion(Consulta::Buscar, palabras: self::PALABRAS_DE_DINERO);
+        }
+
         return new Interpretacion(
-            Consulta::from($respuesta['consulta']),
+            $consulta,
             $respuesta['estado'] === 'todos' ? null : $respuesta['estado'],
             array_values(array_filter($respuesta['palabras'], fn (string $palabra) => ! str_contains($palabra, 'CLIENTE_'))),
         );
@@ -47,6 +60,10 @@ class Interprete
 
     public function porPalabras(string $pregunta): ?Interpretacion
     {
+        if ($this->hablaDeDinero($pregunta)) {
+            return new Interpretacion(Consulta::Buscar, palabras: self::PALABRAS_DE_DINERO);
+        }
+
         $texto = ' '.Texto::normalizar($pregunta);
 
         foreach (self::CLAVES as [$consulta, $claves]) {
@@ -62,5 +79,10 @@ class Interprete
         }
 
         return null;
+    }
+
+    private function hablaDeDinero(string $pregunta): bool
+    {
+        return preg_match(self::DINERO, Texto::normalizar($pregunta)) === 1;
     }
 }

@@ -90,6 +90,9 @@
                         <x-anadir texto="Apuntar pendiente" :campos="['tipo', 'pendiente', 'fecha', 'hora']">
                             <x-nuevo-pendiente :accion="route('expedientes.pendientes', $expediente)" />
                         </x-anadir>
+                        @if ($expediente->faltaElJuicio())
+                            <p class="mt-3 rounded-md bg-[#fdf3d7] px-4 py-3"><strong>Ojo:</strong> pone «Con fecha de juicio», pero falta apuntar el día. Hazlo en «Apuntar pendiente», para que el cliente también lo vea.</p>
+                        @endif
                         @if ($vencePronto->isEmpty())
                             <p class="mt-3 text-suave">No hay nada con fecha.</p>
                         @else

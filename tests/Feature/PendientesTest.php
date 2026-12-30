@@ -20,6 +20,7 @@ class PendientesTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo('2026-12-24 10:00');
 
         $this->usuario = User::factory()->create();
         $this->expediente = Expediente::factory()->create();
@@ -94,11 +95,11 @@ class PendientesTest extends TestCase
 
     public function test_el_inicio_avisa_de_lo_atrasado_y_de_los_proximos_siete_dias(): void
     {
-        $this->travelTo('2026-12-24 10:00');
         $this->apuntar(['tipo' => 'plazo', 'pendiente' => 'Dentro de ocho', 'fecha' => '2027-01-01']);
         $this->apuntar(['tipo' => 'plazo', 'pendiente' => 'Dentro de siete', 'fecha' => '2026-12-31']);
         $this->apuntar(['tipo' => 'tarea', 'pendiente' => 'Lo de hoy', 'fecha' => '2026-12-24']);
-        $this->apuntar(['tipo' => 'tarea', 'pendiente' => 'Lo atrasado', 'fecha' => '2026-12-20']);
+        $this->apuntar(['tipo' => 'tarea', 'pendiente' => 'Lo atrasado', 'fecha' => '2026-12-24']);
+        Pendiente::where('texto', 'Lo atrasado')->update(['fecha' => '2026-12-20']);
         $this->apuntar(['tipo' => 'tarea', 'pendiente' => 'Lo terminado', 'fecha' => '2026-12-24']);
         Pendiente::where('texto', 'Lo terminado')->update(['hecho_el' => now()]);
 
@@ -166,5 +167,59 @@ class PendientesTest extends TestCase
     private function apuntar(array $datos): TestResponse
     {
         return $this->post("/expedientes/{$this->expediente->id}/pendientes", $datos);
+    }
+
+    public function test_no_se_apunta_nada_para_un_dia_que_ya_ha_pasado(): void
+    {
+        $this->apuntar(['tipo' => 'plazo', 'pendiente' => 'Recurso', 'fecha' => '2020-01-01'])->assertSessionHasErrors(['fecha' => 'Revisa la fecha: ya ha pasado.']);
+        $this->apuntar(['tipo' => 'plazo', 'pendiente' => 'Recurso', 'fecha' => '2026-12-24'])->assertSessionHasNoErrors();
+    }
+
+    public function test_un_pendiente_se_puede_corregir(): void
+    {
+        $this->apuntar(['tipo' => 'vista', 'pendiente' => 'Juicio', 'fecha' => '2027-02-18', 'hora' => '10:15']);
+        $pendiente = Pendiente::sole();
+
+        $this->get("/expedientes/{$this->expediente->id}")->assertSee("/pendientes/{$pendiente->id}/editar");
+        $this->get("/pendientes/{$pendiente->id}/editar")->assertOk()->assertSee('value="2027-02-18"', false)->assertSee('value="10:15"', false);
+        $this->put("/pendientes/{$pendiente->id}", ['tipo' => 'vista', 'pendiente' => 'Juicio por despido', 'fecha' => '2027-02-19', 'hora' => ''])
+            ->assertRedirect("/expedientes/{$this->expediente->id}")->assertSessionHasNoErrors();
+
+        $this->assertSame(['Juicio por despido', '2027-02-19', null], [$pendiente->fresh()->texto, $pendiente->fresh()->fecha->toDateString(), $pendiente->fresh()->hora]);
+    }
+
+    public function test_al_corregir_uno_atrasado_puede_conservar_su_fecha_pero_no_poner_otra_pasada(): void
+    {
+        $this->apuntar(['tipo' => 'tarea', 'pendiente' => 'Llamar al perito', 'fecha' => '2026-12-24']);
+        $ruta = '/pendientes/'.Pendiente::sole()->id;
+        $this->travelTo('2026-12-30 10:00');
+
+        $this->put($ruta, ['tipo' => 'tarea', 'pendiente' => 'Escribir al perito', 'fecha' => '2026-12-24'])->assertSessionHasNoErrors();
+        $this->put($ruta, ['tipo' => 'tarea', 'pendiente' => 'Escribir al perito', 'fecha' => '2026-12-26'])->assertSessionHasErrors('fecha');
+    }
+
+    public function test_un_pendiente_por_error_se_elimina_y_queda_en_el_historial(): void
+    {
+        $this->apuntar(['tipo' => 'plazo', 'pendiente' => 'Recurso', 'fecha' => '2027-01-08']);
+
+        $this->delete('/pendientes/'.Pendiente::sole()->id)->assertRedirect("/expedientes/{$this->expediente->id}");
+
+        $this->assertSame(0, Pendiente::count());
+        $nota = $this->expediente->anotaciones()->sole();
+        $this->assertSame('Pendiente eliminado: «Recurso», para el 8 ene. 2027', $nota->texto);
+        $this->assertTrue($nota->autor->is($this->usuario));
+    }
+
+    public function test_sin_entrar_no_se_corrige_ni_se_elimina_nada(): void
+    {
+        $this->apuntar(['tipo' => 'pedir', 'pendiente' => 'Copia del contrato']);
+        $ruta = '/pendientes/'.Pendiente::sole()->id;
+        auth()->logout();
+
+        $this->get("{$ruta}/editar")->assertRedirect('/entrar');
+        $this->put($ruta, ['tipo' => 'pedir', 'pendiente' => 'Otra cosa'])->assertRedirect('/entrar');
+        $this->delete($ruta)->assertRedirect('/entrar');
+
+        $this->assertSame('Copia del contrato', Pendiente::sole()->texto);
     }
 }

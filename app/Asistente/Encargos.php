@@ -4,7 +4,6 @@ namespace App\Asistente;
 
 use App\Enums\EstadoExpediente;
 use App\Enums\TipoCliente;
-use App\Enums\TipoPendiente;
 use App\Http\Requests\ClienteRequest;
 use App\Models\Cliente;
 use App\Models\Expediente;
@@ -74,7 +73,7 @@ class Encargos
     private function prepararCliente(array $datos): Contestacion
     {
         if ($datos['nombre'] === null) {
-            return new Contestacion('Me falta el nombre. Escríbelo todo junto, así: «Crea un cliente, Ana Ruiz, DNI 00000099X, correo ana@ejemplo.test».');
+            return new Contestacion('Me falta el nombre. Escríbelo todo junto, así: «Crea un cliente, Ana Ruiz, DNI 00000099F, correo ana@ejemplo.test».');
         }
 
         if ($repetido = $this->conEseNif($datos['nif'])) {
@@ -236,12 +235,10 @@ class Encargos
             return new Contestacion('No he cambiado nada: alguien ha tocado ese expediente mientras tanto. Pídemelo otra vez.');
         }
 
-        $sinJuicio = $hasta === EstadoExpediente::Senalado && $expediente->pendientes()->whereNull('hecho_el')->where('tipo', TipoPendiente::Vista)->doesntExist();
-
         return new Contestacion(
             "Hecho. «{$expediente->titulo}» está ahora en la fase «{$hasta->etiqueta()}».",
             array_values(array_filter([
-                $sinJuicio ? ['titulo' => 'Falta apuntar la fecha del juicio', 'detalle' => 'En «Apuntar pendiente», dentro del expediente', 'url' => route('expedientes.show', $expediente)] : null,
+                $expediente->faltaElJuicio() ? ['titulo' => 'Falta apuntar la fecha del juicio', 'detalle' => 'En «Apuntar pendiente», dentro del expediente', 'url' => route('expedientes.show', $expediente)] : null,
                 ['titulo' => 'Abrir el expediente', 'detalle' => 'El cambio está en su historial', 'url' => route('expedientes.show', $expediente)],
             ])),
             // Lo que se le cuenta al cliente se escribió con la fase anterior.

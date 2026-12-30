@@ -1,7 +1,7 @@
 {{-- La conversación. Se pide sola cada vez que se pregunta. --}}
 @foreach ([['escrito' => null, 'respuesta' => $saludo], ...$mensajes] as ['escrito' => $escrito, 'respuesta' => $respuesta])
     @if ($escrito !== null)
-        <p data-escrito class="mt-4 ml-auto w-fit max-w-[85%] rounded-lg bg-petroleo px-4 py-2 wrap-anywhere text-white">{{ $escrito }}</p>
+        <p data-escrito @if ($loop->last) id="ultimo" @endif class="mt-4 scroll-mt-4 ml-auto w-fit max-w-[85%] rounded-lg bg-petroleo px-4 py-2 wrap-anywhere text-white">{{ $escrito }}</p>
     @endif
     <div class="mt-3 rounded-lg bg-[#f2f6f7] px-4 py-3">
         <p @class(['font-semibold' => $respuesta->datos])>{{ $respuesta->texto }}</p>

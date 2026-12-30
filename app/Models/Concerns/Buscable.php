@@ -35,7 +35,7 @@ trait Buscable
      */
     public function scopeBuscar(Builder $consulta, string $texto): void
     {
-        foreach (array_filter(explode(' ', Texto::normalizar($texto)), 'strlen') as $palabra) {
+        foreach (array_filter(explode(' ', Texto::normalizar(Texto::sinPrefijo($texto))), 'strlen') as $palabra) {
             $consulta->where(function (Builder $grupo) use ($palabra) {
                 $grupo->where($this->qualifyColumn('busqueda'), 'like', "%{$palabra}%");
 

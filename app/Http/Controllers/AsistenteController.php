@@ -45,7 +45,7 @@ class AsistenteController extends Controller
             $this->apuntar($request, $elegido->nombre ?? $escrito, $respuesta);
         }
 
-        return $request->ajax() ? $this->conversacion($request) : redirect()->route('asistente.show');
+        return $this->seguir($request);
     }
 
     /**
@@ -71,7 +71,7 @@ class AsistenteController extends Controller
 
         $this->apuntar($request, $datos['decision'] === 'no' ? 'Cancelar' : ($propuesta['boton'] ?? 'Confirmar'), $respuesta);
 
-        return $request->ajax() ? $this->conversacion($request) : redirect()->route('asistente.show');
+        return $this->seguir($request);
     }
 
     public function destroy(Request $request): View|RedirectResponse
@@ -94,6 +94,14 @@ class AsistenteController extends Controller
             'propuesta' => $respuesta->propuesta,
             'mensajes' => array_slice([...$charla['mensajes'] ?? [], ['escrito' => $escrito, 'respuesta' => get_object_vars($respuesta)]], -self::MAXIMO),
         ]);
+    }
+
+    /**
+     * Sin JavaScript se recarga la página: se vuelve a lo último que se ha preguntado, no al principio.
+     */
+    private function seguir(Request $request): View|RedirectResponse
+    {
+        return $request->ajax() ? $this->conversacion($request) : redirect(route('asistente.show').'#ultimo');
     }
 
     private function conversacion(Request $request): View

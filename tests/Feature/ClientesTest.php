@@ -10,6 +10,7 @@ use App\Models\Expediente;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Tests\TestCase;
 
 class ClientesTest extends TestCase
@@ -67,7 +68,7 @@ class ClientesTest extends TestCase
     #[DataProvider('busquedasDeMartin')]
     public function test_se_encuentra_sin_importar_tildes_mayusculas_ni_espacios(string $texto): void
     {
-        Cliente::factory()->create(['nombre' => 'Martín Peñalver Olmedo', 'telefono' => '600 000 027', 'nif' => '00000027S', 'correo' => 'martin@ejemplo.test']);
+        Cliente::factory()->create(['nombre' => 'Martín Peñalver Olmedo', 'telefono' => '600 000 027', 'nif' => '00000027G', 'correo' => 'martin@ejemplo.test']);
         Cliente::factory()->create(['nombre' => 'Marta Rueda', 'telefono' => '600 000 014', 'correo' => 'marta@ejemplo.test']);
 
         $this->get('/clientes?'.http_build_query(['q' => $texto]))
@@ -202,5 +203,40 @@ class ClientesTest extends TestCase
 
         $this->delete("/clientes/{$cliente->id}")->assertRedirect('/entrar');
         $this->assertModelExists($cliente);
+    }
+
+    #[TestWith(['+34 600 000 014'])]
+    #[TestWith(['+34600000014'])]
+    #[TestWith(['(+34) 600-000-014'])]
+    #[TestWith(['0034 600 000 014'])]
+    #[TestWith(['34600000014'])]
+    #[TestWith(['+34 600 000'])]
+    public function test_se_encuentra_con_el_prefijo_que_ensena_el_movil(string $telefono): void
+    {
+        Cliente::factory()->create(['nombre' => 'Marta Rueda', 'telefono' => '600 000 014']);
+        Cliente::factory()->create(['nombre' => 'Andrés Palomo', 'telefono' => '700 000 058']);
+
+        $this->get('/clientes?q='.urlencode($telefono))->assertSee('Marta Rueda')->assertDontSee('Andrés Palomo');
+    }
+
+    #[TestWith(['nif', '12345'])]
+    #[TestWith(['nif', '00000014A'])]
+    #[TestWith(['nif', 'X0000001A'])]
+    #[TestWith(['telefono', 'abc'])]
+    #[TestWith(['telefono', '600 000'])]
+    public function test_no_acepta_datos_imposibles(string $campo, string $valor): void
+    {
+        $this->post('/clientes', ['tipo' => 'persona', 'nombre' => 'Ana', $campo => $valor])->assertSessionHasErrors($campo);
+
+        $this->assertSame(0, Cliente::count());
+    }
+
+    #[TestWith(['nif', 'X0000001R'])]
+    #[TestWith(['nif', 'B00000074'])]
+    #[TestWith(['telefono', '+34 600 000 014'])]
+    #[TestWith(['telefono', '+44 20 7946 0000'])]
+    public function test_acepta_un_nie_una_empresa_y_un_telefono_de_fuera(string $campo, string $valor): void
+    {
+        $this->post('/clientes', ['tipo' => 'persona', 'nombre' => 'Ana', $campo => $valor])->assertSessionHasNoErrors();
     }
 }

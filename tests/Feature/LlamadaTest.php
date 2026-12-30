@@ -25,6 +25,7 @@ class LlamadaTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo('2026-12-24 10:00');
 
         $this->cliente = Cliente::factory()->create();
         $this->expediente = Expediente::factory()->for($this->cliente)->create([
@@ -44,6 +45,34 @@ class LlamadaTest extends TestCase
             ->assertOk()
             ->assertSeeInOrder(['Puedes contarle', 'La demanda está presentada.', 'Pídele', 'Copia del contrato', 'Solo para ti', 'El testigo no ha confirmado.'])
             ->assertDontSee('Nómina de mayo');
+    }
+
+    public function test_al_descolgar_se_ve_el_juicio_la_ultima_llamada_y_lo_prometido(): void
+    {
+        $this->expediente->pendientes()->createMany([
+            ['tipo' => TipoPendiente::Vista, 'texto' => 'Conciliación', 'fecha' => '2026-11-10', 'hora' => '13:00'],
+            ['tipo' => TipoPendiente::Vista, 'texto' => 'Juicio', 'fecha' => '2027-02-18', 'hora' => '10:15'],
+            ['tipo' => TipoPendiente::Promesa, 'texto' => 'Enviarle la demanda', 'fecha' => '2026-12-28'],
+            ['tipo' => TipoPendiente::Tarea, 'texto' => 'Hablar con el perito', 'fecha' => '2026-12-28'],
+        ]);
+        $cumplida = $this->expediente->pendientes()->create(['tipo' => TipoPendiente::Promesa, 'texto' => 'Llamarla el lunes', 'fecha' => '2026-12-21']);
+        $cumplida->hecho_el = now();
+        $cumplida->save();
+        $this->expediente->anotaciones()->createMany([
+            ['tipo' => TipoAnotacion::Llamada, 'texto' => 'Pregunta por la conciliación.', 'fecha' => '2026-11-02 10:00'],
+            ['tipo' => TipoAnotacion::Llamada, 'texto' => 'Pregunta si hay fecha.', 'fecha' => '2026-12-10 17:20'],
+            ['tipo' => TipoAnotacion::Nota, 'texto' => 'Nota posterior', 'fecha' => '2026-12-12 10:00'],
+        ]);
+
+        $this->get($this->ruta())
+            ->assertSeeInOrder(['Puedes contarle', 'jueves 18 de febrero de 2027', 'a las 10:15', 'Le prometiste', 'Enviarle la demanda', 'lunes 28 dic. 2026', 'Solo para ti', 'Última llamada', '10 dic. 2026', 'Pregunta si hay fecha.'])
+            ->assertDontSee('noviembre')->assertDontSee('Hablar con el perito')->assertDontSee('Llamarla el lunes')
+            ->assertDontSee('Pregunta por la conciliación.')->assertDontSee('Nota posterior');
+    }
+
+    public function test_si_no_hay_llamadas_ni_promesas_no_salen_apartados_vacios(): void
+    {
+        $this->get($this->ruta())->assertDontSee('Última llamada')->assertDontSee('Le prometiste')->assertDontSee('Juicio o vista');
     }
 
     public function test_los_asuntos_cerrados_van_al_final(): void

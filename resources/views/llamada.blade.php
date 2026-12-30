@@ -30,6 +30,12 @@
 
             <div class="grid rounded bg-white lg:grid-cols-[1.55fr_1fr] lg:grid-rows-[auto_auto_1fr]">
                 @foreach ($expedientes as $expediente)
+                    @php
+                        $porPedir = $expediente->pendientes->where('tipo', App\Enums\TipoPendiente::Pedir);
+                        $promesas = $expediente->pendientes->where('tipo', App\Enums\TipoPendiente::Promesa);
+                        $vistas = $expediente->pendientes->where('tipo', App\Enums\TipoPendiente::Vista)->filter(fn ($vista) => $vista->fecha->gte(today()));
+                        $ultima = $expediente->anotaciones->first();
+                    @endphp
                     <div data-asunto="{{ $expediente->id }}" class="contents" @if ($expediente->id !== $elegido) hidden @endif>
                         <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t-6 border-b border-b-linea px-5 py-5 sm:px-8 lg:col-span-2" style="border-top-color: {{ $expediente->jurisdiccion->color() }}">
                             <div>
@@ -44,14 +50,20 @@
                         <div class="px-5 py-7 sm:px-8 lg:row-span-2">
                             <h3 class="text-xl font-bold text-petroleo">Puedes contarle</h3>
                             <p class="mt-2 max-w-[30em] text-2xl leading-snug whitespace-pre-line sm:text-3xl sm:leading-snug">{{ $expediente->punto ?: 'Nadie ha escrito todavía en qué punto está. Dile que lo miras y le llamas.' }}</p>
+                            @foreach ($vistas as $vista)
+                                <p class="mt-4 border-l-4 border-llamada pl-4 text-lg">Juicio o vista: <strong>{{ $vista->fecha->translatedFormat('l j \d\e F \d\e Y') }}@if ($vista->hora), a las {{ substr($vista->hora, 0, 5) }}@endif</strong></p>
+                            @endforeach
+                            @foreach ($promesas as $promesa)
+                                <p class="mt-4 border-l-4 border-petroleo pl-4 text-lg">Le prometiste: <strong>{{ $promesa->texto }}</strong>, para el {{ $promesa->fecha->translatedFormat('l j M Y') }}</p>
+                            @endforeach
                             @foreach ($expediente->documentos->filter->estaSinRevisar() as $documento)
                                 <p class="mt-4 rounded-md bg-[#fdf3d7] px-4 py-3"><strong>Ojo:</strong> <a href="{{ route('documentos.show', $documento) }}" target="_blank" class="enlace font-semibold">{{ $documento->nombre }}</a> está sin revisar. Puede que esto haya cambiado.</p>
                             @endforeach
 
-                            @if ($expediente->pendientes->isNotEmpty())
+                            @if ($porPedir->isNotEmpty())
                                 <h3 class="mt-9 border-b border-linea pb-2 text-xl font-bold">Pídele</h3>
                                 <ul>
-                                    @foreach ($expediente->pendientes as $pendiente)
+                                    @foreach ($porPedir as $pendiente)
                                         <li class="border-b border-linea py-3">{{ $pendiente->texto }}</li>
                                     @endforeach
                                 </ul>
@@ -70,7 +82,12 @@
                             @endif
                         </div>
 
-                        <x-solo-para-ti :texto="$expediente->notas_internas" />
+                        <x-solo-para-ti :texto="$expediente->notas_internas">
+                            @if ($ultima)
+                                <h3 class="mt-4 border-t border-white/25 pt-3 font-bold">Última llamada, {{ $ultima->fecha->translatedFormat('j M Y') }}</h3>
+                                <p class="whitespace-pre-line">{{ $ultima->texto }}</p>
+                            @endif
+                        </x-solo-para-ti>
                     </div>
                 @endforeach
 

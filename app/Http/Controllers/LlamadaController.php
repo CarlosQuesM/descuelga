@@ -21,7 +21,9 @@ class LlamadaController extends Controller
         $expedientes = $cliente->expedientes()
             ->with([
                 'documentos' => fn ($consulta) => $consulta->latest('id'),
-                'pendientes' => fn ($consulta) => $consulta->whereNull('hecho_el')->where('tipo', TipoPendiente::Pedir),
+                'pendientes' => fn ($consulta) => $consulta->whereNull('hecho_el')->whereIn('tipo', [TipoPendiente::Pedir, TipoPendiente::Vista, TipoPendiente::Promesa]),
+                // Solo la última de cada expediente.
+                'anotaciones' => fn ($consulta) => $consulta->where('tipo', TipoAnotacion::Llamada)->limit(1),
             ])
             ->latest('id')
             ->get()

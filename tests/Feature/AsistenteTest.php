@@ -449,9 +449,10 @@ class AsistenteTest extends TestCase
 
     public function test_sin_javascript_tambien_funciona(): void
     {
-        $this->post('/asistente', ['mensaje' => 'Marta'])->assertRedirect('/asistente');
-        $this->post('/asistente', ['mensaje' => ''])->assertRedirect('/asistente');
+        $this->post('/asistente', ['mensaje' => 'Marta'])->assertRedirect('/asistente#ultimo');
+        $this->post('/asistente', ['mensaje' => ''])->assertRedirect('/asistente#ultimo');
         $this->assertCount(1, session('charla.mensajes'));
+        $this->get('/asistente')->assertSee('id="ultimo"', false); // Vuelve a lo último, no al principio.
     }
 
     public function test_el_icono_sale_en_todas_las_pantallas_y_sin_entrar_no_se_puede_usar(): void
@@ -463,5 +464,28 @@ class AsistenteTest extends TestCase
         $this->get('/entrar')->assertDontSee('Abrir el asistente');
         $this->post('/asistente', ['mensaje' => 'Marta'])->assertRedirect('/entrar');
         $this->post('/asistente', ['mensaje' => 'Marta'], ['X-Requested-With' => 'XMLHttpRequest', 'Accept' => '*/*'])->assertUnauthorized();
+    }
+
+    #[TestWith(['¿Le queda algo por pagar a Marta?', 'pendientes'])]
+    #[TestWith(['¿Marta ha pagado todo?', 'historial'])]
+    public function test_si_la_ia_confunde_el_dinero_con_las_tareas_se_corrige(string $pregunta, string $consulta): void
+    {
+        $this->apuntar(TipoPendiente::Tarea, 'Confirmar si declara el testigo', '2027-01-08');
+        $this->laIaElige($consulta);
+
+        $this->escribir($pregunta)->assertSee('Queda por cobrar la segunda provisión de fondos.')->assertDontSee('Confirmar si declara el testigo');
+    }
+
+    public function test_el_plazo_para_pagar_sigue_siendo_un_plazo(): void
+    {
+        $this->apuntar(TipoPendiente::Plazo, 'Pagar la tasa', '2027-01-08');
+        $this->laIaElige('pendientes');
+
+        $this->escribir('¿Qué plazo tiene Marta para pagar la tasa?')->assertSee('Pagar la tasa')->assertDontSee('provisión de fondos');
+    }
+
+    public function test_encuentra_a_un_cliente_por_su_telefono_con_prefijo(): void
+    {
+        $this->escribir('+34 600 000 014')->assertSee('Marta Rueda tiene');
     }
 }

@@ -17,6 +17,9 @@
                         a las {{ substr($pendiente->hora, 0, 5) }}
                     @endif
                 </p>
+                @unless ($conExpediente || $pendiente->hecho_el)
+                    <a href="{{ route('pendientes.edit', $pendiente) }}" class="enlace" aria-label="Corregir: {{ $pendiente->texto }}">Corregir</a>
+                @endunless
                 @if ($pendiente->cita)
                     <details>
                         <summary class="enlace w-fit cursor-pointer">Ver de dónde sale</summary>

@@ -112,4 +112,13 @@ class DatosDePruebaTest extends TestCase
 
         $this->assertSame($antes, [Cliente::count(), Expediente::count(), Documento::count(), Pendiente::count(), Anotacion::count()]);
     }
+
+    public function test_las_fichas_de_ejemplo_cumplen_las_reglas_del_formulario(): void
+    {
+        $this->cargar('2026-12-28 10:00');
+
+        foreach (Cliente::all() as $cliente) {
+            $this->put("/clientes/{$cliente->id}", $cliente->only('nombre', 'nif', 'telefono', 'correo', 'direccion', 'notas') + ['tipo' => $cliente->tipo->value])->assertSessionHasNoErrors();
+        }
+    }
 }

@@ -43,6 +43,7 @@ class ClienteEnTexto
 
     public static function de(string $mensaje): self
     {
+        $mensaje = Texto::sinPrefijo($mensaje);
         $palabras = array_values(array_unique(self::palabras($mensaje)));
         $utiles = array_values(array_diff($palabras, self::RELLENO));
         $aciertos = [];

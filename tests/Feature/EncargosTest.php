@@ -74,21 +74,21 @@ class EncargosTest extends TestCase
 
     public static function frases(): array
     {
-        $ana = ['nombre' => 'Ana Ruiz', 'nif' => '00000099X', 'correo' => 'ana@ejemplo.test'];
+        $ana = ['nombre' => 'Ana Ruiz', 'nif' => '00000099F', 'correo' => 'ana@ejemplo.test'];
 
         return [
-            ['Crea un cliente, Ana Ruiz, DNI 00000099X, correo ana@ejemplo.test', $ana],
-            ['crea un usuario con nombre Ana Ruiz, dni 00000099x, correo ana@ejemplo.test', $ana],
-            ['¿Puedes crear una clienta que se llama Ana Ruiz con DNI 00.000.099-X y correo ana@ejemplo.test?', $ana],
-            ['da de alta a ana ruiz 00000099X ana@ejemplo.test', $ana],
-            ['Nuevo cliente: Ana Ruiz, correo electrónico: Ana@ejemplo.test. DNI: 00000099 X', $ana],
+            ['Crea un cliente, Ana Ruiz, DNI 00000099F, correo ana@ejemplo.test', $ana],
+            ['crea un usuario con nombre Ana Ruiz, dni 00000099f, correo ana@ejemplo.test', $ana],
+            ['¿Puedes crear una clienta que se llama Ana Ruiz con DNI 00.000.099-F y correo ana@ejemplo.test?', $ana],
+            ['da de alta a ana ruiz 00000099F ana@ejemplo.test', $ana],
+            ['Nuevo cliente: Ana Ruiz, correo electrónico: Ana@ejemplo.test. DNI: 00000099 F', $ana],
             ['Crea un cliente Ana Ruiz con teléfono 600 000 099 y vive en Calle Inventada, 9, Valdemar', ['nombre' => 'Ana Ruiz', 'telefono' => '600 000 099', 'direccion' => 'Calle Inventada, 9, Valdemar']],
             ['Añade un cliente ana ruiz de la torre, móvil 600000099', ['nombre' => 'Ana Ruiz de la Torre', 'telefono' => '600000099']],
             ['Crea un cliente, Rótulos Marea, S. L., CIF B00000099', ['nombre' => 'Rótulos Marea, S. L.', 'nif' => 'B00000099', 'tipo' => 'empresa']],
             ['crea la empresa rótulos marea sl', ['nombre' => 'Rótulos Marea, S. L.', 'tipo' => 'empresa']],
             ['Quiero crear un cliente nuevo que se llame Ana Ruiz', ['nombre' => 'Ana Ruiz']],
-            ['Crea a Ana Ruiz como cliente, DNI 00000099X y correo ana@ejemplo.test', $ana],
-            ['Crea un cliente con DNI 00000099X', ['nombre' => null, 'nif' => '00000099X']],
+            ['Crea a Ana Ruiz como cliente, DNI 00000099F y correo ana@ejemplo.test', $ana],
+            ['Crea un cliente con DNI 00000099F', ['nombre' => null, 'nif' => '00000099F']],
         ];
     }
 
@@ -102,12 +102,12 @@ class EncargosTest extends TestCase
 
     public function test_crea_un_cliente_solo_cuando_se_confirma(): void
     {
-        $this->escribir('Crea un cliente, Ana Ruiz, DNI 00000099X, correo ana@ejemplo.test')
-            ->assertSeeInOrder(['¿Está bien?', 'Ana Ruiz', '00000099X', 'ana@ejemplo.test', 'Crear cliente', 'Corregir', 'Cancelar', 'Todavía no se ha guardado nada.']);
-        $this->assertDatabaseMissing('clientes', ['nif' => '00000099X']);
+        $this->escribir('Crea un cliente, Ana Ruiz, DNI 00000099F, correo ana@ejemplo.test')
+            ->assertSeeInOrder(['¿Está bien?', 'Ana Ruiz', '00000099F', 'ana@ejemplo.test', 'Crear cliente', 'Corregir', 'Cancelar', 'Todavía no se ha guardado nada.']);
+        $this->assertDatabaseMissing('clientes', ['nif' => '00000099F']);
 
         $this->confirmar()->assertSee('Ana Ruiz ya está en clientes.')->assertDontSee('Todavía no se ha guardado nada.');
-        $this->assertDatabaseHas('clientes', ['nombre' => 'Ana Ruiz', 'nif' => '00000099X', 'correo' => 'ana@ejemplo.test', 'tipo' => TipoCliente::Persona->value]);
+        $this->assertDatabaseHas('clientes', ['nombre' => 'Ana Ruiz', 'nif' => '00000099F', 'correo' => 'ana@ejemplo.test', 'tipo' => TipoCliente::Persona->value]);
     }
 
     public function test_un_segundo_clic_no_lo_crea_dos_veces(): void
@@ -147,11 +147,11 @@ class EncargosTest extends TestCase
 
     public function test_si_otra_persona_lo_crea_antes_de_confirmar_no_se_repite(): void
     {
-        $this->escribir('Crea un cliente, Ana Ruiz, DNI 00000099X');
-        Cliente::factory()->create(['nombre' => 'Ana R.', 'nif' => '00000099X']);
+        $this->escribir('Crea un cliente, Ana Ruiz, DNI 00000099F');
+        Cliente::factory()->create(['nombre' => 'Ana R.', 'nif' => '00000099F']);
 
         $this->confirmar()->assertSee('Ya hay un cliente con ese NIF: Ana R.');
-        $this->assertSame(1, Cliente::where('nif', '00000099X')->count());
+        $this->assertSame(1, Cliente::where('nif', '00000099F')->count());
     }
 
     public function test_un_dato_mal_escrito_hay_que_corregirlo_en_el_formulario_que_sale_relleno(): void
@@ -159,8 +159,8 @@ class EncargosTest extends TestCase
         $this->escribir('Crea un cliente, Ana Ruiz, correo ana@ejemplo..test')->assertSee('Hay algo que corregir.')->assertSee('Corregir')->assertDontSee('Crear cliente');
         $this->confirmar()->assertSee('No he guardado nada.');
 
-        $this->escribir('Crea un cliente, Ana Ruiz, DNI 00000099X');
-        $this->get('/clientes/nuevo?dictado=1')->assertSee('value="Ana Ruiz"', false)->assertSee('value="00000099X"', false);
+        $this->escribir('Crea un cliente, Ana Ruiz, DNI 00000099F');
+        $this->get('/clientes/nuevo?dictado=1')->assertSee('value="Ana Ruiz"', false)->assertSee('value="00000099F"', false);
         $this->get('/clientes/nuevo')->assertDontSee('Ana Ruiz"', false);
     }
 

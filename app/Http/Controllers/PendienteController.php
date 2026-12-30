@@ -6,6 +6,9 @@ use App\Http\Requests\PendienteRequest;
 use App\Models\Expediente;
 use App\Models\Pendiente;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class PendienteController extends Controller
 {
@@ -18,6 +21,32 @@ class PendienteController extends Controller
         $pendiente->save();
 
         return redirect()->route('expedientes.show', $expediente)->with('aviso', 'Pendiente guardado.');
+    }
+
+    public function edit(Pendiente $pendiente): View
+    {
+        return view('pendientes.editar', ['pendiente' => $pendiente->load('expediente')]);
+    }
+
+    public function update(PendienteRequest $request, Pendiente $pendiente): RedirectResponse
+    {
+        $pendiente->update(['texto' => $request->validated('pendiente'), 'fecha' => null, 'hora' => null, ...$request->safe()->only('tipo', 'fecha', 'hora')]);
+
+        return redirect()->route('expedientes.show', $pendiente->expediente_id)->with('aviso', 'Cambios guardados.');
+    }
+
+    /**
+     * Para lo apuntado por error. Podía ser un plazo, así que en el historial queda quién lo ha quitado.
+     */
+    public function destroy(Request $request, Pendiente $pendiente): RedirectResponse
+    {
+        DB::transaction(function () use ($request, $pendiente) {
+            $fecha = $pendiente->fecha ? ', para el '.$pendiente->fecha->translatedFormat('j M Y') : '';
+            $pendiente->expediente->apuntarNota($request->user(), "Pendiente eliminado: «{$pendiente->texto}»{$fecha}");
+            $pendiente->delete();
+        });
+
+        return redirect()->route('expedientes.show', $pendiente->expediente_id)->with('aviso', 'Pendiente eliminado. Queda apuntado en el historial.');
     }
 
     public function hecho(Pendiente $pendiente): RedirectResponse

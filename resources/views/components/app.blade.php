@@ -15,6 +15,9 @@
             <form method="POST" action="{{ route('salir') }}" class="ml-auto flex items-center gap-2">
                 @csrf
                 <span class="hidden text-[#c5d8de] md:inline">{{ auth()->user()->name }}</span>
+                @unless (request()->routeIs('asistente.*'))
+                    <x-icono-asistente />
+                @endunless
                 <button type="submit" class="cursor-pointer rounded-md px-3 py-2 hover:bg-petroleo focus-visible:outline-3 focus-visible:outline-white">Salir</button>
             </form>
         </div>

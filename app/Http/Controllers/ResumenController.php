@@ -66,6 +66,7 @@ class ResumenController extends Controller
                 ->filter(fn ($cita) => $cita->fecha->gte(today()))
                 ->map(fn ($cita) => ['fecha' => $cita->fecha, 'hora' => $cita->hora ? substr($cita->hora, 0, 5) : null])
                 ->values(),
+            'faltaElJuicio' => $expediente->faltaElJuicio(),
             'llevar' => $pendientes->where('tipo', TipoPendiente::Pedir)->pluck('texto'),
         ];
     }

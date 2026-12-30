@@ -185,7 +185,7 @@ class ClientesDePruebaSeeder extends Seeder
             ],
             [
                 'cliente' => [
-                    'tipo' => TipoCliente::Persona, 'nombre' => 'Martín Olmedo', 'nif' => '00000027S',
+                    'tipo' => TipoCliente::Persona, 'nombre' => 'Martín Olmedo', 'nif' => '00000027G',
                     'telefono' => '600 000 027', 'correo' => 'martin.olmedo@ejemplo.test', 'direccion' => 'Avenida Ficticia, 27, Valdemar',
                 ],
                 'desde' => '2026-04-08',

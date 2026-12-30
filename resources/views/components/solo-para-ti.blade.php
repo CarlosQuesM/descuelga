@@ -5,4 +5,5 @@
         Solo para ti
     </h2>
     <p class="mt-3 whitespace-pre-line">{{ $texto ?: 'No hay nada anotado.' }}</p>
+    {{ $slot }}
 </section>

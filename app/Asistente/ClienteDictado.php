@@ -7,7 +7,7 @@ use App\Support\Texto;
 use Illuminate\Support\Str;
 
 /**
- * Saca los datos de un cliente de una frase: "crea un cliente, Ana Ruiz, DNI 00000099X, correo ana@ejemplo.test".
+ * Saca los datos de un cliente de una frase: "crea un cliente, Ana Ruiz, DNI 00000099F, correo ana@ejemplo.test".
  *
  * Con reglas fijas y no con IA: son justo los datos personales que no tienen que salir de la aplicación.
  */

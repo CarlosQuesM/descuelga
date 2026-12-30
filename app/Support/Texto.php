@@ -23,6 +23,16 @@ class Texto
     }
 
     /**
+     * Los móviles enseñan "+34 600 000 014" y en la ficha pone "600 000 014": el prefijo sobra para buscar.
+     *
+     * Sin el signo +, solo se quita si detrás hay un teléfono entero: "34" también puede ser parte de otro número.
+     */
+    public static function sinPrefijo(string $texto): string
+    {
+        return preg_replace(['/\+\s*34\)?[\s.-]*(?=\d)/', '~(?<![\d/])(?:00)?34[\s.-]*(?=[6-9](?:[\s.-]?\d){8}(?!\d))~'], '', $texto);
+    }
+
+    /**
      * "Rótulos Marea, S. L." al final de una frase no lleva otro punto detrás.
      */
     public static function sinPuntoDoble(string $texto): string

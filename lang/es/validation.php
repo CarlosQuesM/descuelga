@@ -5,6 +5,7 @@ return [
     'required' => 'Falta :attribute.',
     'required_unless' => 'Falta :attribute.',
     'required_with' => 'Falta :attribute.',
+    'after_or_equal' => 'Revisa :attribute: ya ha pasado.',
     'date_format' => 'Revisa :attribute: no es válida.',
     'string' => 'Revisa :attribute: tiene que ser un texto.',
     'email' => 'Revisa :attribute: no parece una dirección válida.',

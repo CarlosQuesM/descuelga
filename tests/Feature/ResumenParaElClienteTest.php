@@ -152,4 +152,13 @@ class ResumenParaElClienteTest extends TestCase
         $this->get("/expedientes/{$this->expediente->id}/como-cliente")->assertRedirect('/entrar');
         $this->assertSame(1, Enlace::count());
     }
+
+    public function test_si_falta_apuntar_el_juicio_no_se_contradice_y_avisa_al_abogado(): void
+    {
+        $this->get("/expedientes/{$this->expediente->id}")->assertDontSee('falta apuntar el día');
+        Pendiente::where('tipo', TipoPendiente::Vista)->delete();
+
+        $this->get("/expedientes/{$this->expediente->id}")->assertSee('falta apuntar el día');
+        $this->get("/expedientes/{$this->expediente->id}/como-cliente")->assertSee('Su abogado le dirá el día y la hora')->assertDontSee('No tiene ninguna cita');
+    }
 }

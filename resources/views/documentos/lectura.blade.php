@@ -81,9 +81,9 @@
                     @if ($documento->expediente->punto)
                         <p class="mt-3 text-suave">Ahora pone: «{{ $documento->expediente->punto }}»</p>
                     @endif
-                    {{-- Apuntar algo nuevo viene marcado; sustituir lo que ya hay escrito, no. --}}
+                    {{-- Una notificación nueva deja antiguo lo que se le contaba: viene marcado. Con un papel ya revisado, no. --}}
                     <label class="mt-3 flex items-center gap-3 font-semibold">
-                        <input type="checkbox" name="cambiar_punto" value="1" class="size-5 accent-petroleo" @checked($errors->any() ? old('cambiar_punto') : blank($documento->expediente->punto))>
+                        <input type="checkbox" name="cambiar_punto" value="1" class="size-5 accent-petroleo" @checked($errors->any() ? old('cambiar_punto') : blank($documento->expediente->punto) || $documento->estaSinRevisar())>
                         Cambiarlo por esto
                     </label>
                     <textarea name="contar" rows="6" maxlength="2000" aria-label="Lo que puedes contarle" class="campo text-lg">{{ old('contar', $lectura->contar) }}</textarea>

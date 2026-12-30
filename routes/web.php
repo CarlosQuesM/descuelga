@@ -67,6 +67,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/expedientes/{expediente}/enlace', [ResumenController::class, 'store'])->name('expedientes.enlace');
     Route::delete('/expedientes/{expediente}/enlace', [ResumenController::class, 'destroy'])->name('expedientes.anular');
 
+    Route::get('/pendientes/{pendiente}/editar', [PendienteController::class, 'edit'])->name('pendientes.edit');
+    Route::put('/pendientes/{pendiente}', [PendienteController::class, 'update'])->name('pendientes.update');
+    Route::delete('/pendientes/{pendiente}', [PendienteController::class, 'destroy'])->name('pendientes.destroy');
     Route::post('/pendientes/{pendiente}/hecho', [PendienteController::class, 'hecho'])->name('pendientes.hecho');
     Route::delete('/pendientes/{pendiente}/hecho', [PendienteController::class, 'reabrir'])->name('pendientes.reabrir');
 

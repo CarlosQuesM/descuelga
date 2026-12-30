@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\EstadoExpediente;
 use App\Enums\Jurisdiccion;
 use App\Enums\TipoAnotacion;
+use App\Enums\TipoPendiente;
 use App\Models\Concerns\Buscable;
 use App\Support\Texto;
 use Database\Factories\ExpedienteFactory;
@@ -93,11 +94,27 @@ class Expediente extends Model
                 return;
             }
 
-            $apunte = new Anotacion(['tipo' => TipoAnotacion::Nota, 'texto' => "Cambio de fase: de «{$desde->etiqueta()}» a «{$this->estado->etiqueta()}».", 'para_cliente' => false, 'fecha' => now()]);
-            $apunte->expediente()->associate($this);
-            $apunte->autor()->associate($usuario);
-            $apunte->save();
+            $this->apuntarNota($usuario, "Cambio de fase: de «{$desde->etiqueta()}» a «{$this->estado->etiqueta()}».");
         });
+    }
+
+    /**
+     * Una nota que pone la aplicación. Solo la ve el despacho.
+     */
+    public function apuntarNota(User $usuario, string $texto): void
+    {
+        $nota = new Anotacion(['tipo' => TipoAnotacion::Nota, 'texto' => $texto, 'para_cliente' => false, 'fecha' => now()]);
+        $nota->expediente()->associate($this);
+        $nota->autor()->associate($usuario);
+        $nota->save();
+    }
+
+    /**
+     * Está «Con fecha de juicio», pero nadie ha apuntado cuándo es.
+     */
+    public function faltaElJuicio(): bool
+    {
+        return $this->estado === EstadoExpediente::Senalado && $this->pendientes()->where('tipo', TipoPendiente::Vista)->doesntExist();
     }
 
     private static function siguienteNumero(int $anio): string

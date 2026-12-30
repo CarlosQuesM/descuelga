@@ -145,4 +145,17 @@ class PantallaDeLecturaTest extends TestCase
         $this->post("/archivos/{$documento->id}/lectura")->assertRedirect('/entrar');
         $this->get("/archivos/{$documento->id}/lectura")->assertRedirect('/entrar');
     }
+
+    public function test_con_una_notificacion_nueva_el_texto_para_el_cliente_viene_marcado_y_con_una_revisada_no(): void
+    {
+        $this->responderCon(['resumen' => 'Una citación.', 'fechas' => [], 'contar' => 'Tiene un juicio.', 'pedir' => []]);
+        $this->expediente->update(['punto' => 'Falta la fecha.']);
+        $documento = $this->documento(expediente: $this->expediente);
+        $this->post("/archivos/{$documento->id}/lectura");
+        $marcada = '/name="cambiar_punto"[^>]*\schecked/';
+
+        $this->assertMatchesRegularExpression($marcada, $this->get("/archivos/{$documento->id}/lectura")->getContent());
+        $documento->marcarRevisado();
+        $this->assertDoesNotMatchRegularExpression($marcada, $this->get("/archivos/{$documento->id}/lectura")->getContent());
+    }
 }

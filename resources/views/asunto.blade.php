@@ -31,7 +31,7 @@
             @forelse ($citas as $cita)
                 <p class="mt-2 text-2xl leading-tight font-bold first-letter:uppercase">{{ $cita['fecha']->translatedFormat('l j \d\e F \d\e Y') }}@if ($cita['hora']), a las {{ $cita['hora'] }}@endif</p>
             @empty
-                <p class="mt-2">No tiene ninguna cita con el tribunal por ahora.</p>
+                <p class="mt-2">{{ $faltaElJuicio ? 'Ya hay fecha de juicio. Su abogado le dirá el día y la hora.' : 'No tiene ninguna cita con el tribunal por ahora.' }}</p>
             @endforelse
             @if ($citas->isNotEmpty() && $organo)
                 <p class="mt-2 text-suave">{{ $organo }}</p>
